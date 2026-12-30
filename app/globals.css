@@ -30,6 +30,16 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+body > main {
+  flex: 1 0 auto;
+}
+
 a {
   color: var(--navy-soft);
   text-decoration: none;
@@ -413,6 +423,7 @@ button {
 /* ---------- 页脚 ---------- */
 /* ---------- 页脚 ---------- */
 .site-foot {
+  flex: none;
   border-top: 1px solid var(--line-2);
   margin-top: 56px;
 }
