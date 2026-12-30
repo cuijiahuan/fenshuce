@@ -69,7 +69,7 @@ export default function HomePage() {
           <b>
             <s>1</s>上传成绩表
           </b>
-          <p>支持 .xlsx / .xls / .csv，第一行是表头，姓名列自动识别，学号、性别等无关列自动跳过。</p>
+          <p>支持 .xlsx / .csv（旧版 .xls 请先另存为 .xlsx），第一行是表头，姓名列自动识别，学号、性别等无关列自动跳过。</p>
         </div>
         <div className="step">
           <b>

@@ -220,7 +220,7 @@ export default function WorkspacePage() {
             disabled={busy}
           />
           <strong>{busy ? '正在处理…' : fileName || '点击选择文件'}</strong>
-          <span>支持 .xlsx / .xls / .csv，第一行为表头，需包含"姓名"列</span>
+          <span>支持 .xlsx / .csv（旧版 .xls 请先另存为 .xlsx），第一行为表头，需包含“姓名”列</span>
         </label>
         {error ? <div className="error">{error}</div> : null}
         {analysis && columns ? (

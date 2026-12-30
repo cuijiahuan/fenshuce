@@ -183,18 +183,55 @@ export function matrixToText(matrix: string[][]): string {
   return matrix.map((row) => row.join('\t')).join('\n')
 }
 
+/** 单行切分：逗号分隔时按 CSV 规则处理引号，其余按普通分隔 */
+function splitLine(line: string, delimiter: string): string[] {
+  if (delimiter !== ',') return line.split(delimiter).map((c) => c.trim())
+  const cells: string[] = []
+  let current = ''
+  let quoted = false
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i]
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        current += '"'
+        i += 1
+      } else if (ch === '"') {
+        quoted = false
+      } else {
+        current += ch
+      }
+    } else if (ch === '"') {
+      quoted = true
+    } else if (ch === ',') {
+      cells.push(current.trim())
+      current = ''
+    } else {
+      current += ch
+    }
+  }
+  cells.push(current.trim())
+  return cells
+}
+
 export function textToMatrix(text: string): string[][] {
-  return text
+  const lines = text
+    .replace(/^\uFEFF/, '')
     .replace(/\r\n?/g, '\n')
     .split('\n')
     .filter((line) => line.trim() !== '')
-    .map((line) => line.split('\t').map((c) => c.trim()))
+  if (lines.length === 0) return []
+  const delimiter = lines.some((l) => l.includes('\t')) ? '\t' : lines.some((l) => l.includes(',')) ? ',' : ';'
+  return lines.map((line) => splitLine(line, delimiter))
 }
 
-/** 读取 .xlsx / .xls / .csv 为二维字符串数组（仅浏览器端调用，本地解析） */
+/** 读取 .xlsx / .csv 为二维字符串数组（仅浏览器端调用，本地解析） */
 export async function readWorkbookMatrix(file: File): Promise<string[][]> {
   if (/\.csv$/i.test(file.name)) {
     return textToMatrix(await file.text())
+  }
+  // ExcelJS 只认 OOXML，旧版二进制 .xls 读不了，直接给出可操作的提示
+  if (/\.xls$/i.test(file.name)) {
+    throw new Error('这是旧版 .xls 格式，请在 Excel 里「另存为 .xlsx」后再上传')
   }
 
   const ExcelJS = await loadExcelJS()
