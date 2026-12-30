@@ -103,7 +103,9 @@ export default function EntitlementBar() {
           <p className="ent-hint">
             请把恢复码抄下来或截图保存。换电脑时用它迁移权益；再次点击「查看恢复码」会生成新码，旧码立即失效。
           </p>
-        ) : null}
+        ) : (
+          <p className="ent-hint">换电脑时需要用恢复码迁移权益，点右侧「查看恢复码」即可获取。</p>
+        )}
         {msg ? <p className="ent-msg">{msg}</p> : null}
       </div>
     )
