@@ -568,6 +568,25 @@ button {
   color: var(--warm);
 }
 
+.ent-skeleton {
+  display: block;
+  width: 200px;
+  height: 15px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #eef1f4 0%, #e2e7ec 50%, #eef1f4 100%);
+  background-size: 200% 100%;
+  animation: entShimmer 1.3s linear infinite;
+}
+
+@keyframes entShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
 /* ---------- 面板 ---------- */
 .workspace {
   padding: 30px 0 72px;

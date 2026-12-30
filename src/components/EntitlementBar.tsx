@@ -9,8 +9,32 @@ interface Ent {
   expiresAt?: number
 }
 
+const CACHE_KEY = 'fs_ent'
+
+function readCache(): Ent | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY)
+    if (!raw) return null
+    const ent = JSON.parse(raw) as Ent
+    if (!ent.active) return null
+    if (ent.expiresAt && ent.expiresAt < Date.now()) return null
+    return ent
+  } catch {
+    return null
+  }
+}
+
+function writeCache(ent: Ent) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(ent))
+  } catch {
+    /* 隐私模式下写不进去，忽略 */
+  }
+}
+
 export default function EntitlementBar() {
   const [ent, setEnt] = useState<Ent | null>(null)
+  const [known, setKnown] = useState(false)
   const [code, setCode] = useState('')
   const [msg, setMsg] = useState('')
   const [recovery, setRecovery] = useState('')
@@ -18,12 +42,22 @@ export default function EntitlementBar() {
   const [busyRec, setBusyRec] = useState(false)
 
   useEffect(() => {
+    // 先用本机缓存渲染，避免刷新时先闪一下「免费版」
+    const cached = readCache()
+    if (cached) {
+      setEnt(cached)
+      setKnown(true)
+    }
     void (async () => {
       try {
         const r = await fetch('/api/entitlement')
-        setEnt((await r.json()) as Ent)
+        const data = (await r.json()) as Ent
+        setEnt(data)
+        writeCache(data)
       } catch {
-        setEnt({ active: false })
+        if (!cached) setEnt({ active: false })
+      } finally {
+        setKnown(true)
       }
     })()
   }, [])
@@ -39,18 +73,19 @@ export default function EntitlementBar() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ code: c }),
       })
-      const data = (await r.json()) as {
-        ok?: boolean
-        planLabel?: string
-        classQuota?: number
-        expiresAt?: number
-        recoveryCode?: string | null
-      }
+      const data = (await r.json()) as Ent & { ok?: boolean; recoveryCode?: string | null }
       if (!r.ok || !data.ok) {
         setMsg('这个核销码无效，或已经被使用过。')
         return
       }
-      setEnt({ active: true, planLabel: data.planLabel, classQuota: data.classQuota, expiresAt: data.expiresAt })
+      const next: Ent = {
+        active: true,
+        planLabel: data.planLabel,
+        classQuota: data.classQuota,
+        expiresAt: data.expiresAt,
+      }
+      setEnt(next)
+      writeCache(next)
       setRecovery(data.recoveryCode ?? '')
       setCode('')
       setMsg('已解锁，导出文件将不再带来源标记。')
@@ -78,6 +113,17 @@ export default function EntitlementBar() {
     } finally {
       setBusyRec(false)
     }
+  }
+
+  // 状态未知：占位，不显示任何可能出错的文案
+  if (!known && !ent) {
+    return (
+      <div className="ent-bar">
+        <div className="ent-row">
+          <span className="ent-skeleton" />
+        </div>
+      </div>
+    )
   }
 
   if (ent?.active) {
