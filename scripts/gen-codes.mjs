@@ -14,9 +14,9 @@ const COUNT = Number(process.argv[2] ?? 100)
 
 // 与 functions/_shared.ts 的 PLANS 保持一致
 const PLANS = [
-  { planType: 1, prefix: 'T', label: '单学期卡', file: 'codes-term.txt' },
-  { planType: 2, prefix: 'Y', label: '双学期卡', file: 'codes-year.txt' },
-  { planType: 3, prefix: 'S', label: '单次导出', file: 'codes-single.txt' },
+  { planType: 1, prefix: 'T', label: '学期版', file: 'codes-term.txt' },
+  { planType: 2, prefix: 'Y', label: '学年版', file: 'codes-year.txt' },
+  { planType: 3, prefix: 'S', label: '按次版', file: 'codes-single.txt' },
 ]
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // 去掉 0 O 1 I 等易混字符
