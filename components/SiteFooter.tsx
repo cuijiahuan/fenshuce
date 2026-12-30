@@ -9,6 +9,9 @@ export default function SiteFooter() {
           <span>成绩只在你的浏览器里处理</span>
         </div>
         <nav>
+          <a href="https://afdian.com/a/fenshuce" target="_blank" rel="noreferrer">
+            在爱发电支持
+          </a>
           <Link href="/privacy/">隐私政策</Link>
           <Link href="/terms/">用户协议</Link>
         </nav>

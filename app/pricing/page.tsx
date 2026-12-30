@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 
-// TODO 开通爱发电店铺后，把三个商品的真实链接填进来
+// 商品上架后，把每个 plan 的 url 换成各自的 https://afdian.com/item/xxx
 const AFDIAN_SHOP = 'https://afdian.com/a/fenshuce'
 const PLANS = [
   {
