@@ -14,6 +14,8 @@ export interface ExamStudent {
   name: string
   className: string
   scores: Record<string, number>
+  /** 缺考的科目，总分不含这些科目，排名需注明 */
+  absentSubjects: string[]
   total: number
   average: number
   /** 按各科满分折算后的百分制平均，用于等级与分数段 */
@@ -200,6 +202,7 @@ export function analyzeGrades(
       name: name || id || `学生${students.length + 1}`,
       className,
       scores,
+      absentSubjects: subjects.filter((subject) => typeof scores[subject] !== 'number'),
       total: Math.round(total * 10) / 10,
       average: Math.round(average * 10) / 10,
       pctAverage: Math.round(pctAverage * 10) / 10,

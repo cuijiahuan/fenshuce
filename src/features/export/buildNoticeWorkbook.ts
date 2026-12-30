@@ -101,7 +101,7 @@ export async function buildNoticeWorkbook(opts: NoticeOptions): Promise<ArrayBuf
     })
     row.getCell(3 + analysis.subjects.length).value = s.total
     row.getCell(4 + analysis.subjects.length).value = s.average
-    if (includeRank) row.getCell(5 + analysis.subjects.length).value = s.rank
+    if (includeRank) row.getCell(5 + analysis.subjects.length).value = s.absentSubjects.length ? `${s.rank}*` : s.rank
 
     for (let c = 1; c <= lastCol; c += 1) {
       const cell = row.getCell(c)
@@ -117,6 +117,19 @@ export async function buildNoticeWorkbook(opts: NoticeOptions): Promise<ArrayBuf
   analysis.subjects.forEach((_, i) => {
     list.getColumn(3 + i).width = 10
   })
+
+  // 缺考说明：名次带 * 的注脚，避免家长误解排名
+  const absentStudents = analysis.students.filter((s) => s.absentSubjects.length > 0)
+  if (absentStudents.length > 0) {
+    const noteRow = list.getRow(4 + analysis.students.length + 1)
+    list.mergeCells(noteRow.number, 1, noteRow.number, lastCol)
+    const note = noteRow.getCell(1)
+    const subjectsText = Array.from(new Set(absentStudents.flatMap((s) => s.absentSubjects))).join('、')
+    note.value = `* 含缺考科目（${subjectsText}），总分不含该科成绩，名次仅供参考`
+    note.font = { size: 9, name: '微软雅黑', color: { argb: 'FF8A6A4F' } }
+    note.alignment = { vertical: 'middle', horizontal: 'left' }
+    noteRow.height = 18
+  }
 
   // ---------- 表 2..N：每位学生一张通知书 ----------
   const titleText = schoolName ? `${schoolName} 家长通知书` : '家长通知书'

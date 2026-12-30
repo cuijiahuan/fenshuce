@@ -102,7 +102,7 @@ export default function WorkspacePage() {
 
   function applyTemplate(index: number, body: string) {
     if (!analysis) return
-    setComment(index, fillTemplate(body, buildContext(analysis.students[index], analysis)))
+    setComment(index, fillTemplate(body, buildContext(analysis.students[index], analysis), index))
   }
 
   function autoFill() {
@@ -112,7 +112,7 @@ export default function WorkspacePage() {
       analysis.students.forEach((s, i) => {
         if ((next[i] ?? '').trim() !== '') return
         const rec = recommendations[i]?.[0]
-        if (rec) next[i] = fillTemplate(rec.template.body, buildContext(s, analysis))
+        if (rec) next[i] = fillTemplate(rec.template.body, buildContext(s, analysis), i)
       })
       return next
     })
@@ -246,7 +246,7 @@ export default function WorkspacePage() {
                 <tbody>
                   {analysis.students.map((s, i) => (
                     <tr key={`${s.name}-${i}`}>
-                      <td>{s.rank}</td>
+                      <td>{s.absentSubjects.length ? `${s.rank}*` : s.rank}</td>
                       <td className="name">{s.name}</td>
                       {analysis.subjects.map((subject) => {
                         const score = s.scores[subject]
@@ -259,7 +259,10 @@ export default function WorkspacePage() {
                 </tbody>
               </table>
             </div>
-            <p className="note">名次仅用于你自己核对，不会写进导出的通知书。</p>
+            <p className="note">
+              名次仅用于你自己核对，不会写进导出的通知书。
+              {analysis.students.some((s) => s.absentSubjects.length > 0) && ' 带 * 的学生有科目缺考，总分不含该科。'}
+            </p>
           </section>
 
           <section className="panel">
@@ -282,7 +285,7 @@ export default function WorkspacePage() {
             <div className="cmt-list">
               {analysis.students.map((s, i) => (
                 <div className={`cmt-row ${openIdx === i ? 'open' : ''}`} key={`${s.name}-${i}`}>
-                  <span className="cmt-rank">{s.rank}</span>
+                  <span className="cmt-rank">{s.absentSubjects.length ? `${s.rank}*` : s.rank}</span>
                   <span className="cmt-name">{s.name}</span>
                   <span className={`cmt-prev ${comments[i] ? '' : 'empty'}`}>{comments[i] || '未填写'}</span>
                   <button className="cmt-btn" onClick={() => setOpenIdx(openIdx === i ? null : i)}>
@@ -304,7 +307,7 @@ export default function WorkspacePage() {
                             <b>{rec.template.title}</b>
                             <span className="tmpl-reason">{rec.reason}</span>
                             <span className="tmpl-body">
-                              {fillTemplate(rec.template.body, buildContext(s, analysis))}
+                              {fillTemplate(rec.template.body, buildContext(s, analysis), i)}
                             </span>
                           </button>
                         ))}
