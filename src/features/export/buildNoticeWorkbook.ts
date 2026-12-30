@@ -10,7 +10,7 @@ export interface NoticeOptions {
   schoolName?: string
   examType?: string
   examDate?: string
-  comments?: Record<string, string>
+  comments?: string[]
   includeGrades?: boolean
   includeRank?: boolean
   /** 免费版标记，付费后传 undefined */
@@ -44,7 +44,7 @@ export async function buildNoticeWorkbook(opts: NoticeOptions): Promise<ArrayBuf
     schoolName = '',
     examType = '',
     examDate = '',
-    comments = {},
+    comments = [],
     includeGrades = true,
     includeRank = false,
     watermarkText,
@@ -121,7 +121,7 @@ export async function buildNoticeWorkbook(opts: NoticeOptions): Promise<ArrayBuf
   // ---------- 表 2..N：每位学生一张通知书 ----------
   const titleText = schoolName ? `${schoolName} 家长通知书` : '家长通知书'
 
-  for (const student of analysis.students) {
+  for (const [index, student] of analysis.students.entries()) {
     const ws = wb.addWorksheet(sanitizeSheetName(student.name, usedNames), {
       views: [{ state: 'frozen', ySplit: 1 }],
     })
@@ -215,7 +215,7 @@ export async function buildNoticeWorkbook(opts: NoticeOptions): Promise<ArrayBuf
 
     ws.mergeCells(row, 1, row + 5, colCount)
     const commentCell = ws.getCell(row, 1)
-    commentCell.value = comments[student.name] ?? ''
+    commentCell.value = comments[index] ?? ''
     commentCell.font = { size: 11, name: '微软雅黑', color: { argb: 'FF1A1A1A' } }
     commentCell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true }
     commentCell.border = BORDER

@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { readWorkbookMatrix, detectColumns, inferExamInfo, type ColumnInfo, type ExamInfo } from '@/features/parse/gradeFile'
 import { analyzeGrades, type ExamAnalysis } from '@/features/stats/examStats'
 import { buildNoticeWorkbook } from '@/features/export/buildNoticeWorkbook'
+import { recommendTemplates, buildContext, fillTemplate } from '@/features/comment/templates'
 
 export default function WorkspacePage() {
   const [analysis, setAnalysis] = useState<ExamAnalysis | null>(null)
@@ -13,6 +14,8 @@ export default function WorkspacePage() {
   const [fileName, setFileName] = useState('')
   const [className, setClassName] = useState('')
   const [schoolName, setSchoolName] = useState('')
+  const [comments, setComments] = useState<string[]>([])
+  const [openIdx, setOpenIdx] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -30,6 +33,8 @@ export default function WorkspacePage() {
       setColumns(cols)
       setInfo(inferred)
       setFileName(file.name)
+      setComments(new Array(result.students.length).fill(''))
+      setOpenIdx(null)
       if (!className && result.students[0]?.className) setClassName(result.students[0].className)
     } catch (e) {
       setAnalysis(null)
@@ -38,6 +43,46 @@ export default function WorkspacePage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  const recommendations = useMemo(() => {
+    if (!analysis) return []
+    return analysis.students.map((s, i) => recommendTemplates(s, analysis, i))
+  }, [analysis])
+
+  const summary = useMemo(() => {
+    if (!analysis) return null
+    const avgTotal = analysis.students.reduce((sum, s) => sum + s.total, 0) / Math.max(analysis.students.length, 1)
+    const weakest = [...analysis.subjectStats].sort((a, b) => a.passRate - b.passRate)[0]
+    return { avgTotal: Math.round(avgTotal * 10) / 10, weakest }
+  }, [analysis])
+
+  const filled = comments.filter((c) => c.trim() !== '').length
+
+  function setComment(index: number, text: string) {
+    setComments((prev) => {
+      const next = [...prev]
+      next[index] = text
+      return next
+    })
+  }
+
+  function applyTemplate(index: number, body: string) {
+    if (!analysis) return
+    setComment(index, fillTemplate(body, buildContext(analysis.students[index], analysis)))
+  }
+
+  function autoFill() {
+    if (!analysis) return
+    setComments((prev) => {
+      const next = [...prev]
+      analysis.students.forEach((s, i) => {
+        if ((next[i] ?? '').trim() !== '') return
+        const rec = recommendations[i]?.[0]
+        if (rec) next[i] = fillTemplate(rec.template.body, buildContext(s, analysis))
+      })
+      return next
+    })
   }
 
   async function handleExport() {
@@ -51,6 +96,7 @@ export default function WorkspacePage() {
         schoolName,
         examType: info.examType,
         examDate: info.examDate,
+        comments,
         includeGrades: true,
         includeRank: false,
         watermarkText: `分数册 · 免费版 · ${className || '班级'} · ${info.examDate}`,
@@ -70,14 +116,6 @@ export default function WorkspacePage() {
       setBusy(false)
     }
   }
-
-  const summary = useMemo(() => {
-    if (!analysis) return null
-    const avgTotal =
-      analysis.students.reduce((sum, s) => sum + s.total, 0) / Math.max(analysis.students.length, 1)
-    const weakest = [...analysis.subjectStats].sort((a, b) => a.passRate - b.passRate)[0]
-    return { avgTotal: Math.round(avgTotal * 10) / 10, weakest }
-  }, [analysis])
 
   return (
     <main className="shell workspace">
@@ -169,7 +207,72 @@ export default function WorkspacePage() {
           </section>
 
           <section className="panel">
-            <h2>3. 导出通知书</h2>
+            <div className="cmt-bar">
+              <h2 style={{ margin: 0 }}>3. 写评语</h2>
+              <div className="cmt-actions">
+                <span className="hint">
+                  已填 {filled} / {analysis.students.length}
+                </span>
+                <button className="btn ghost sm" onClick={autoFill}>
+                  按成绩智能套用（只填空白）
+                </button>
+              </div>
+            </div>
+
+            <div className="cmt-list">
+              {analysis.students.map((s, i) => (
+                <div className={`cmt-row ${openIdx === i ? 'open' : ''}`} key={`${s.name}-${i}`}>
+                  <span className="cmt-rank">{s.rank}</span>
+                  <span className="cmt-name">{s.name}</span>
+                  <span className={`cmt-prev ${comments[i] ? '' : 'empty'}`}>
+                    {comments[i] || '未填写'}
+                  </span>
+                  <button className="cmt-btn" onClick={() => setOpenIdx(openIdx === i ? null : i)}>
+                    {comments[i] ? '修改' : '写评语'}
+                  </button>
+
+                  {openIdx === i ? (
+                    <div className="cmt-editor">
+                      <p className="cmt-tip">
+                        {s.name}：平均分 {s.average}，{s.grade}。推荐三条，点一下即套用，再改成自己的话。
+                      </p>
+                      <div className="tmpl-grid">
+                        {recommendations[i]?.map((rec) => (
+                          <button
+                            key={rec.template.id}
+                            className="tmpl"
+                            onClick={() => applyTemplate(i, rec.template.body)}
+                          >
+                            <b>{rec.template.title}</b>
+                            <span className="tmpl-reason">{rec.reason}</span>
+                            <span className="tmpl-body">
+                              {fillTemplate(rec.template.body, buildContext(s, analysis))}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                      <textarea
+                        className="cmt-input"
+                        rows={6}
+                        value={comments[i] ?? ''}
+                        placeholder="可以直接写，也可以先套用上面的模板再改。建议 100–150 字，提到一件具体的事。"
+                        onChange={(e) => setComment(i, e.target.value)}
+                      />
+                      <div className="cmt-meta">
+                        {(comments[i] ?? '').length} 字
+                        <button className="cmt-btn" onClick={() => setOpenIdx(null)}>
+                          收起
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="panel">
+            <h2>4. 导出通知书</h2>
             <div className="field-row">
               <label>
                 学校名称
@@ -188,7 +291,7 @@ export default function WorkspacePage() {
               {busy ? '正在生成…' : '导出 Excel（免费版）'}
             </button>
             <p className="note">
-              导出内容：一张成绩册 + 每位学生一张 A4 通知书（评语栏留空供手写）。免费版在页脚带来源标记。
+              导出内容：一张成绩册 + 每位学生一张 A4 通知书。未填写评语的学生，评语栏留空供手写。
             </p>
           </section>
         </>
