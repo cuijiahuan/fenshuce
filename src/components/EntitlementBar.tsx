@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { channel } from '@/lib/track'
 
 interface Ent {
   active: boolean
@@ -71,7 +72,7 @@ export default function EntitlementBar() {
       const r = await fetch('/api/redeem', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ code: c }),
+        body: JSON.stringify({ code: c, from: channel() }),
       })
       const data = (await r.json()) as Ent & { ok?: boolean; recoveryCode?: string | null }
       if (!r.ok || !data.ok) {

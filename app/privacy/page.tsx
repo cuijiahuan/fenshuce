@@ -9,7 +9,7 @@ export default function PrivacyPage() {
     <main className="shell">
       <article className="doc">
         <h1>隐私政策</h1>
-        <p className="meta">版本 1.0　生效日期 2026 年 12 月 30 日</p>
+        <p className="meta">版本 1.1　生效日期 2026 年 12 月 30 日</p>
 
         <p className="lead">
           这份政策只描述本站<strong>实际在做的事</strong>，不写套话。如果你发现哪一条与你看到的行为不符，请直接联系我，我改。
@@ -28,6 +28,9 @@ export default function PrivacyPage() {
           <li><strong>访问日志：</strong>由 Cloudflare 作为基础设施提供，含 IP、浏览器标识、访问时间，用于防滥用与故障排查。我们不据此识别个人。</li>
           <li><strong>核销记录：</strong>核销码、核销时间、套餐类型、设备令牌的哈希值。令牌是随机字符串，与你的身份无关。</li>
           <li><strong>订单号：</strong>支付平台回传的订单编号与金额，用于对账与售后。</li>
+          <li>
+            <strong>使用事件：</strong>为判断工具是否好用，会记录「打开工作台」「导出成功」「核销成功」三种事件，只含设备令牌、事件名、时间与来源渠道（如小红书、抖音、直接访问）。<strong>不含</strong>姓名、分数、评语、文件名或任何表格内容。
+          </li>
         </ul>
         <p>以上信息中<strong>不包含任何学生姓名、分数或评语</strong>。</p>
 

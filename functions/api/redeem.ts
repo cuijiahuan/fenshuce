@@ -10,13 +10,17 @@ interface TokenRow {
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   let code = ''
+  let from = ''
   try {
-    const body = (await request.json()) as { code?: string }
+    const body = (await request.json()) as { code?: string; from?: string }
     code = (body.code ?? '').trim().toUpperCase()
+    from = (body.from ?? '').trim().toLowerCase()
   } catch {
     return json({ error: 'bad_request' }, 400)
   }
   if (!code) return json({ error: 'invalid_code' }, 400)
+  // 渠道只收简单标识，防止被塞进任意字符串
+  if (!/^[a-z0-9_-]{1,24}$/.test(from)) from = 'unknown'
 
   const plan = await env.DB.prepare(`SELECT plan_type FROM redeem_codes WHERE code = ? AND status = 0`)
     .bind(code)
@@ -56,6 +60,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       ).bind(tokenId, await sha256Hex(token), await sha256Hex(recoveryCode), now),
     )
   }
+
+  // 核销即一次转化，记来源渠道（不写任何学生信息）
+  statements.push(
+    env.DB.prepare(
+      `INSERT INTO events (token_id, name, path, props, created_at) VALUES (?, 'redeem', '/workspace', ?, ?)`,
+    ).bind(tokenId, JSON.stringify({ plan: planInfo.label, from }), now),
+  )
 
   const results = await env.DB.batch(statements)
   const codeResult = existingRow ? results[0] : results[1]

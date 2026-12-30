@@ -7,6 +7,7 @@ import { analyzeGrades, type ExamAnalysis } from '@/features/stats/examStats'
 import { buildNoticeWorkbook } from '@/features/export/buildNoticeWorkbook'
 import { recommendTemplates, buildContext, fillTemplate } from '@/features/comment/templates'
 import { saveClass, loadClass } from '@/features/store/repository'
+import { track } from '@/lib/track'
 import EntitlementBar from '@/components/EntitlementBar'
 
 export default function WorkspacePage() {
@@ -22,6 +23,11 @@ export default function WorkspacePage() {
   const [busy, setBusy] = useState(false)
   const [savedId, setSavedId] = useState<string | null>(null)
   const [saveMsg, setSaveMsg] = useState('')
+
+  // 打开工作台算一次活跃（只上报计数，不含任何表格内容）
+  useEffect(() => {
+    track('visit')
+  }, [])
 
   // 从「本机记录」跳过来时按 id 载入
   useEffect(() => {
@@ -148,6 +154,7 @@ export default function WorkspacePage() {
     setBusy(true)
     setError('')
     try {
+      const watermarkText = `分数册 · 免费版 · ${className || '班级'} · ${info.examDate}`
       const buffer = await buildNoticeWorkbook({
         analysis,
         className,
@@ -157,7 +164,7 @@ export default function WorkspacePage() {
         comments,
         includeGrades: true,
         includeRank: false,
-        watermarkText: `分数册 · 免费版 · ${className || '班级'} · ${info.examDate}`,
+        watermarkText,
       })
       const blob = new Blob([buffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -168,6 +175,11 @@ export default function WorkspacePage() {
       a.download = `${className || '班级'}_${info.examType}_家长通知书.xlsx`
       a.click()
       URL.revokeObjectURL(url)
+      track('export', {
+        students: analysis.students.length,
+        commented: comments.filter((c) => c.trim() !== '').length,
+        watermarked: Boolean(watermarkText),
+      })
     } catch (e) {
       setError(e instanceof Error ? e.message : '导出失败')
     } finally {
