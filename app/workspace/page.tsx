@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { readWorkbookMatrix, detectColumns, inferExamInfo, type ColumnInfo, type ExamInfo } from '@/features/parse/gradeFile'
 import { analyzeGrades, type ExamAnalysis } from '@/features/stats/examStats'
 import { buildNoticeWorkbook } from '@/features/export/buildNoticeWorkbook'
 import { recommendTemplates, buildContext, fillTemplate } from '@/features/comment/templates'
+import { saveClass, loadClass } from '@/features/store/repository'
 
 export default function WorkspacePage() {
   const [analysis, setAnalysis] = useState<ExamAnalysis | null>(null)
@@ -18,6 +19,35 @@ export default function WorkspacePage() {
   const [openIdx, setOpenIdx] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [savedId, setSavedId] = useState<string | null>(null)
+  const [saveMsg, setSaveMsg] = useState('')
+
+  // 从「本机记录」跳过来时按 id 载入
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('class')
+    if (!id) return
+    let cancelled = false
+    void (async () => {
+      const loaded = await loadClass(id)
+      if (cancelled || !loaded) return
+      setAnalysis(loaded.analysis)
+      setInfo({
+        stage: '小学',
+        schoolYear: String(new Date().getFullYear()),
+        semester: '上学期',
+        examType: loaded.examType as ExamInfo['examType'],
+        examDate: loaded.examDate,
+      })
+      setClassName(loaded.className)
+      setSchoolName(loaded.schoolName)
+      setComments(loaded.comments)
+      setSavedId(loaded.classId)
+      setSaveMsg('已从本机载入')
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   async function handleFile(file: File | undefined) {
     if (!file) return
@@ -85,6 +115,31 @@ export default function WorkspacePage() {
     })
   }
 
+  async function handleSave() {
+    if (!analysis || !info) return
+    setBusy(true)
+    setError('')
+    try {
+      const id = await saveClass({
+        classId: savedId ?? undefined,
+        className,
+        schoolName,
+        examType: info.examType,
+        examDate: info.examDate,
+        passLine: analysis.passLine,
+        excellentLine: analysis.excellentLine,
+        analysis,
+        comments,
+      })
+      setSavedId(id)
+      setSaveMsg(`已保存到本机 · ${new Date().toLocaleTimeString('zh-CN')}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '保存失败，可能是浏览器空间不足')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function handleExport() {
     if (!analysis || !info) return
     setBusy(true)
@@ -124,6 +179,7 @@ export default function WorkspacePage() {
           分数册
         </Link>
         <nav>
+          <Link href="/history/">本机记录</Link>
           <Link href="/">返回首页</Link>
         </nav>
       </header>
@@ -212,7 +268,11 @@ export default function WorkspacePage() {
               <div className="cmt-actions">
                 <span className="hint">
                   已填 {filled} / {analysis.students.length}
+                  {saveMsg ? ` · ${saveMsg}` : ''}
                 </span>
+                <button className="btn ghost sm" onClick={handleSave} disabled={busy}>
+                  保存到本机
+                </button>
                 <button className="btn ghost sm" onClick={autoFill}>
                   按成绩智能套用（只填空白）
                 </button>

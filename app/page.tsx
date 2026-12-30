@@ -19,6 +19,7 @@ export default function HomePage() {
           分数册
         </div>
         <nav>
+          <Link href="/history/">本机记录</Link>
           <Link href="/workspace/">开始使用</Link>
         </nav>
       </header>
