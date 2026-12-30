@@ -1,17 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { parseScoreSheet, type ParsedSheet } from '@/features/parse/parseScoreSheet'
-import { computeStats, type ClassStats } from '@/features/stats/computeStats'
+import { useMemo, useState } from 'react'
+import { readWorkbookMatrix, detectColumns, inferExamInfo, type ColumnInfo, type ExamInfo } from '@/features/parse/gradeFile'
+import { analyzeGrades, type ExamAnalysis } from '@/features/stats/examStats'
 import { buildNoticeWorkbook } from '@/features/export/buildNoticeWorkbook'
 
 export default function WorkspacePage() {
-  const [sheet, setSheet] = useState<ParsedSheet | null>(null)
-  const [stats, setStats] = useState<ClassStats | null>(null)
+  const [analysis, setAnalysis] = useState<ExamAnalysis | null>(null)
+  const [columns, setColumns] = useState<ColumnInfo | null>(null)
+  const [info, setInfo] = useState<ExamInfo | null>(null)
   const [fileName, setFileName] = useState('')
   const [className, setClassName] = useState('')
-  const [examName, setExamName] = useState('')
+  const [schoolName, setSchoolName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -20,14 +21,19 @@ export default function WorkspacePage() {
     setError('')
     setBusy(true)
     try {
-      const parsed = await parseScoreSheet(file)
-      setSheet(parsed)
-      setStats(computeStats(parsed))
+      const matrix = await readWorkbookMatrix(file)
+      const cols = detectColumns(matrix)
+      const result = analyzeGrades(matrix)
+      const inferred = inferExamInfo(file.name)
+
+      setAnalysis(result)
+      setColumns(cols)
+      setInfo(inferred)
       setFileName(file.name)
-      if (!examName) setExamName(file.name.replace(/\.(xlsx|xls|csv)$/i, ''))
+      if (!className && result.students[0]?.className) setClassName(result.students[0].className)
     } catch (e) {
-      setSheet(null)
-      setStats(null)
+      setAnalysis(null)
+      setColumns(null)
       setError(e instanceof Error ? e.message : '解析失败，请检查表格格式')
     } finally {
       setBusy(false)
@@ -35,16 +41,19 @@ export default function WorkspacePage() {
   }
 
   async function handleExport() {
-    if (!stats) return
+    if (!analysis || !info) return
     setBusy(true)
     setError('')
     try {
       const buffer = await buildNoticeWorkbook({
-        stats,
-        examName,
+        analysis,
         className,
+        schoolName,
+        examType: info.examType,
+        examDate: info.examDate,
+        includeGrades: true,
         includeRank: false,
-        watermark: true,
+        watermarkText: `分数册 · 免费版 · ${className || '班级'} · ${info.examDate}`,
       })
       const blob = new Blob([buffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -52,7 +61,7 @@ export default function WorkspacePage() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `${className || '班级'}-${examName || '成绩'}-通知书.xlsx`
+      a.download = `${className || '班级'}_${info.examType}_家长通知书.xlsx`
       a.click()
       URL.revokeObjectURL(url)
     } catch (e) {
@@ -61,6 +70,14 @@ export default function WorkspacePage() {
       setBusy(false)
     }
   }
+
+  const summary = useMemo(() => {
+    if (!analysis) return null
+    const avgTotal =
+      analysis.students.reduce((sum, s) => sum + s.total, 0) / Math.max(analysis.students.length, 1)
+    const weakest = [...analysis.subjectStats].sort((a, b) => a.passRate - b.passRate)[0]
+    return { avgTotal: Math.round(avgTotal * 10) / 10, weakest }
+  }, [analysis])
 
   return (
     <main className="shell workspace">
@@ -83,35 +100,37 @@ export default function WorkspacePage() {
             disabled={busy}
           />
           <strong>{busy ? '正在处理…' : fileName || '点击选择文件'}</strong>
-          <span>支持 .xlsx / .xls，第一行为表头，需包含“姓名”列</span>
+          <span>支持 .xlsx / .xls / .csv，第一行为表头，需包含“姓名”列</span>
         </label>
         {error ? <div className="error">{error}</div> : null}
-        {sheet ? (
+        {analysis && columns ? (
           <p className="note">
-            识别到 {sheet.subjects.length} 个科目、{sheet.students.length} 名学生
-            {sheet.ignoredColumns.length ? `；已忽略列：${sheet.ignoredColumns.join('、')}` : ''}
+            识别到 {analysis.subjects.length} 个科目、{analysis.students.length} 名学生
+            {columns.idIdx >= 0 ? '；已跳过学号列' : ''}
+            {columns.classIdx >= 0 ? '、班级列' : ''}
+            {analysis.warnings.length ? `；提示：${analysis.warnings.slice(0, 2).join('；')}` : ''}
           </p>
         ) : null}
       </section>
 
-      {stats ? (
+      {analysis && summary ? (
         <>
           <div className="stats">
             <div className="stat">
-              <b>{stats.count}</b>
+              <b>{analysis.students.length}</b>
               <span>学生人数</span>
             </div>
             <div className="stat">
-              <b>{stats.classAvgTotal}</b>
+              <b>{summary.avgTotal}</b>
               <span>平均总分</span>
             </div>
             <div className="stat">
-              <b>{stats.classAvgRate}%</b>
-              <span>平均得分率</span>
+              <b>{analysis.subjects.length}</b>
+              <span>科目数</span>
             </div>
             <div className="stat">
-              <b>{stats.subjectStats.length}</b>
-              <span>科目数</span>
+              <b>{summary.weakest ? `${summary.weakest.passRate}%` : '—'}</b>
+              <span>及格率最低：{summary.weakest?.subject ?? '—'}</span>
             </div>
           </div>
 
@@ -123,7 +142,7 @@ export default function WorkspacePage() {
                   <tr>
                     <th>#</th>
                     <th>姓名</th>
-                    {stats.subjects.map((s) => (
+                    {analysis.subjects.map((s) => (
                       <th key={s}>{s}</th>
                     ))}
                     <th>总分</th>
@@ -131,13 +150,14 @@ export default function WorkspacePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {stats.students.map((s, i) => (
-                    <tr key={`${s.name}-${i}`}>
-                      <td>{i + 1}</td>
+                  {analysis.students.map((s) => (
+                    <tr key={`${s.name}-${s.rank}`}>
+                      <td>{s.rank}</td>
                       <td className="name">{s.name}</td>
-                      {stats.subjects.map((subject) => (
-                        <td key={subject}>{s.scores[subject] === null ? '缺考' : s.scores[subject]}</td>
-                      ))}
+                      {analysis.subjects.map((subject) => {
+                        const score = s.scores[subject]
+                        return <td key={subject}>{typeof score === 'number' ? score : '—'}</td>
+                      })}
                       <td>{s.total}</td>
                       <td>{s.average}</td>
                     </tr>
@@ -145,58 +165,31 @@ export default function WorkspacePage() {
                 </tbody>
               </table>
             </div>
-            <p className="note">排名仅用于你自己核对，不会写进导出的通知书。</p>
+            <p className="note">名次仅用于你自己核对，不会写进导出的通知书。</p>
           </section>
 
           <section className="panel">
             <h2>3. 导出通知书</h2>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: 12,
-                marginBottom: 16,
-              }}
-            >
-              <label style={{ fontSize: 13.5, color: 'var(--muted)' }}>
-                班级名称
-                <input
-                  value={className}
-                  onChange={(e) => setClassName(e.target.value)}
-                  placeholder="如 三年二班"
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    marginTop: 6,
-                    padding: '9px 11px',
-                    border: '1px solid var(--line)',
-                    borderRadius: 6,
-                    fontSize: 14,
-                  }}
-                />
+            <div className="field-row">
+              <label>
+                学校名称
+                <input value={schoolName} onChange={(e) => setSchoolName(e.target.value)} placeholder="可留空" />
               </label>
-              <label style={{ fontSize: 13.5, color: 'var(--muted)' }}>
-                考试名称
-                <input
-                  value={examName}
-                  onChange={(e) => setExamName(e.target.value)}
-                  placeholder="如 期中考试"
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    marginTop: 6,
-                    padding: '9px 11px',
-                    border: '1px solid var(--line)',
-                    borderRadius: 6,
-                    fontSize: 14,
-                  }}
-                />
+              <label>
+                班级名称
+                <input value={className} onChange={(e) => setClassName(e.target.value)} placeholder="如 三年二班" />
+              </label>
+              <label>
+                考试类型
+                <input value={info?.examType ?? ''} readOnly />
               </label>
             </div>
             <button className="btn" onClick={handleExport} disabled={busy}>
               {busy ? '正在生成…' : '导出 Excel（免费版）'}
             </button>
-            <p className="note">免费版在页脚带一行来源标记；解锁后可导出无水印版本。</p>
+            <p className="note">
+              导出内容：一张成绩册 + 每位学生一张 A4 通知书（评语栏留空供手写）。免费版在页脚带来源标记。
+            </p>
           </section>
         </>
       ) : null}

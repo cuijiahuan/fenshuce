@@ -1,152 +1,242 @@
+// 导出：成绩册 + 每位学生一张家长通知书（A4 竖版）
+// 版式来源：旧站 lib/excel-style.ts 的 downloadParentNotice，去掉 DOM 下载与全局 ExcelJS 依赖
+
 import { loadExcelJS } from '@/lib/excel'
-import type { ClassStats } from '@/features/stats/computeStats'
+import type { ExamAnalysis } from '@/features/stats/examStats'
 
-export interface BuildOptions {
-  stats: ClassStats
-  examName: string
-  className: string
-  includeRank: boolean
-  watermark: boolean
+export interface NoticeOptions {
+  analysis: ExamAnalysis
+  className?: string
+  schoolName?: string
+  examType?: string
+  examDate?: string
+  comments?: Record<string, string>
+  includeGrades?: boolean
+  includeRank?: boolean
+  /** 免费版标记，付费后传 undefined */
+  watermarkText?: string
 }
 
-const BORDER_THIN = { style: 'thin' as const, color: { argb: 'FFBFBFBF' } }
-const CELL_BORDER = { top: BORDER_THIN, left: BORDER_THIN, bottom: BORDER_THIN, right: BORDER_THIN }
-
-function today(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const HEADER_FILL = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FF1F4E78' } }
+const BORDER_COLOR = { argb: 'FFD9DEE7' }
+const BORDER = {
+  top: { style: 'thin' as const, color: BORDER_COLOR },
+  left: { style: 'thin' as const, color: BORDER_COLOR },
+  bottom: { style: 'thin' as const, color: BORDER_COLOR },
+  right: { style: 'thin' as const, color: BORDER_COLOR },
 }
 
-export async function buildNoticeWorkbook(opt: BuildOptions): Promise<ArrayBuffer> {
+function sanitizeSheetName(name: string, used: Set<string>): string {
+  let base = name.replace(/[\\/?*[\]:]/g, '').slice(0, 28) || '学生'
+  let candidate = base
+  let n = 2
+  while (used.has(candidate)) {
+    candidate = `${base.slice(0, 26)}${n++}`
+  }
+  used.add(candidate)
+  return candidate
+}
+
+export async function buildNoticeWorkbook(opts: NoticeOptions): Promise<ArrayBuffer> {
+  const {
+    analysis,
+    className = '',
+    schoolName = '',
+    examType = '',
+    examDate = '',
+    comments = {},
+    includeGrades = true,
+    includeRank = false,
+    watermarkText,
+  } = opts
+
   const ExcelJS = await loadExcelJS()
-  const { stats, examName, className, includeRank, watermark } = opt
   const wb = new ExcelJS.Workbook()
   wb.creator = '分数册'
   wb.created = new Date()
 
-  const table = wb.addWorksheet('成绩册', {
+  const today = new Date().toLocaleDateString('zh-CN')
+  const usedNames = new Set<string>()
+
+  // ---------- 表 1：成绩册 ----------
+  const list = wb.addWorksheet('成绩册', {
     views: [{ state: 'frozen', ySplit: 3 }],
     pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   })
-
-  const headers = ['序号', '姓名', ...stats.subjects, '总分', '平均分', ...(includeRank ? ['名次'] : [])]
+  const headers = ['序号', '姓名', ...analysis.subjects, '总分', '平均分', ...(includeRank ? ['名次'] : [])]
   const lastCol = headers.length
 
-  table.mergeCells(1, 1, 1, lastCol)
-  const titleCell = table.getCell(1, 1)
-  titleCell.value = `${examName || '考试成绩'}统计表`
-  titleCell.font = { size: 16, bold: true, name: '宋体' }
-  titleCell.alignment = { horizontal: 'center', vertical: 'middle' }
-  table.getRow(1).height = 30
+  list.mergeCells(1, 1, 1, lastCol)
+  const title = list.getCell(1, 1)
+  title.value = `${examType || '考试'}成绩册`
+  title.font = { bold: true, size: 16, name: '微软雅黑', color: { argb: 'FF1F4E78' } }
+  title.alignment = { vertical: 'middle', horizontal: 'center' }
+  list.getRow(1).height = 34
 
-  table.mergeCells(2, 1, 2, lastCol)
-  const metaCell = table.getCell(2, 1)
-  metaCell.value = `班级：${className || '—'}　　人数：${stats.count}　　平均总分：${stats.classAvgTotal}　　平均得分率：${stats.classAvgRate}%`
-  metaCell.font = { size: 10, name: '宋体', color: { argb: 'FF555555' } }
-  metaCell.alignment = { horizontal: 'center', vertical: 'middle' }
-  table.getRow(2).height = 22
+  list.mergeCells(2, 1, 2, lastCol)
+  const meta = list.getCell(2, 1)
+  meta.value = [schoolName, className, `人数 ${analysis.students.length}`, examDate].filter(Boolean).join('　　')
+  meta.font = { size: 10, name: '微软雅黑', color: { argb: 'FF666666' } }
+  meta.alignment = { vertical: 'middle', horizontal: 'center' }
+  list.getRow(2).height = 22
 
-  const headerRow = table.getRow(3)
+  const headRow = list.getRow(3)
   headers.forEach((h, i) => {
-    const cell = headerRow.getCell(i + 1)
+    const cell = headRow.getCell(i + 1)
     cell.value = h
-    cell.font = { bold: true, size: 10, name: '宋体', color: { argb: 'FFFFFFFF' } }
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF17324D' } }
-    cell.alignment = { horizontal: 'center', vertical: 'middle' }
-    cell.border = CELL_BORDER
+    cell.font = { bold: true, size: 10, name: '微软雅黑', color: { argb: 'FFFFFFFF' } }
+    cell.fill = HEADER_FILL
+    cell.alignment = { vertical: 'middle', horizontal: 'center' }
+    cell.border = BORDER
   })
-  headerRow.height = 24
+  headRow.height = 24
 
-  stats.students.forEach((s, index) => {
-    const row = table.getRow(4 + index)
-    row.getCell(1).value = index + 1
+  analysis.students.forEach((s, i) => {
+    const row = list.getRow(4 + i)
+    row.getCell(1).value = i + 1
     row.getCell(2).value = s.name
-    stats.subjects.forEach((subject, i) => {
-      const v = s.scores[subject]
-      row.getCell(3 + i).value = v === null ? '缺考' : v
+    analysis.subjects.forEach((subject, si) => {
+      const score = s.scores[subject]
+      row.getCell(3 + si).value = typeof score === 'number' ? score : '—'
     })
-    row.getCell(3 + stats.subjects.length).value = s.total
-    row.getCell(4 + stats.subjects.length).value = s.average
-    if (includeRank) row.getCell(5 + stats.subjects.length).value = s.rank
+    row.getCell(3 + analysis.subjects.length).value = s.total
+    row.getCell(4 + analysis.subjects.length).value = s.average
+    if (includeRank) row.getCell(5 + analysis.subjects.length).value = s.rank
 
     for (let c = 1; c <= lastCol; c += 1) {
       const cell = row.getCell(c)
-      cell.font = { size: 10, name: '宋体' }
-      cell.alignment = { horizontal: c === 2 ? 'left' : 'center', vertical: 'middle' }
-      cell.border = CELL_BORDER
+      cell.font = { size: 10, name: 'Arial' }
+      cell.alignment = { vertical: 'middle', horizontal: c === 2 ? 'left' : 'center' }
+      cell.border = BORDER
     }
     row.height = 20
   })
 
-  table.getColumn(1).width = 6
-  table.getColumn(2).width = 12
-  stats.subjects.forEach((_, i) => {
-    table.getColumn(3 + i).width = 10
+  list.getColumn(1).width = 6
+  list.getColumn(2).width = 12
+  analysis.subjects.forEach((_, i) => {
+    list.getColumn(3 + i).width = 10
   })
 
-  const notice = wb.addWorksheet('家长通知书', {
-    pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
-  })
-  notice.getColumn(1).width = 4
-  notice.getColumn(2).width = 16
-  notice.getColumn(3).width = 40
-  notice.getColumn(4).width = 16
+  // ---------- 表 2..N：每位学生一张通知书 ----------
+  const titleText = schoolName ? `${schoolName} 家长通知书` : '家长通知书'
 
-  let cursor = 1
-  stats.students.forEach((s) => {
-    const titleRow = notice.getRow(cursor)
-    notice.mergeCells(cursor, 1, cursor, 4)
-    const title = titleRow.getCell(1)
-    title.value = `${examName || '考试'}成绩通知单`
-    title.font = { size: 14, bold: true, name: '宋体' }
-    title.alignment = { horizontal: 'center', vertical: 'middle' }
-    titleRow.height = 28
-    cursor += 1
+  for (const student of analysis.students) {
+    const ws = wb.addWorksheet(sanitizeSheetName(student.name, usedNames), {
+      views: [{ state: 'frozen', ySplit: 1 }],
+    })
 
-    const infoRow = notice.getRow(cursor)
-    notice.mergeCells(cursor, 1, cursor, 4)
-    const info = infoRow.getCell(1)
-    info.value = `班级：${className || '—'}　　姓名：${s.name}　　总分：${s.total}　　平均分：${s.average}${includeRank ? `　　名次：${s.rank}` : ''}`
-    info.font = { size: 10, name: '宋体' }
-    info.alignment = { horizontal: 'left', vertical: 'middle' }
-    infoRow.height = 22
-    cursor += 1
+    ws.pageSetup = {
+      paperSize: 9,
+      orientation: 'portrait',
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      margins: { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 },
+    }
+    ws.headerFooter = {
+      oddFooter: `&L${examType} ${today}&R第 &P 页 / 共 &N 页`,
+    }
 
-    const scoreRow = notice.getRow(cursor)
-    notice.mergeCells(cursor, 1, cursor, 4)
-    const score = scoreRow.getCell(1)
-    score.value = stats.subjects
-      .map((subject) => `${subject} ${s.scores[subject] === null ? '缺考' : s.scores[subject]}`)
-      .join('　　')
-    score.font = { size: 10, name: '宋体' }
-    score.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true }
-    scoreRow.height = 22
-    cursor += 1
+    const colCount = includeGrades && analysis.subjects.length > 0 ? analysis.subjects.length + 2 : 4
+    ws.getColumn(1).width = 12
+    for (let i = 2; i <= colCount; i += 1) ws.getColumn(i).width = 14
 
-    const commentRow = notice.getRow(cursor)
-    notice.mergeCells(cursor, 1, cursor, 4)
-    const comment = commentRow.getCell(1)
-    comment.value = '教师评语：'
-    comment.font = { size: 10, name: '宋体' }
-    comment.alignment = { horizontal: 'left', vertical: 'top', wrapText: true }
-    commentRow.height = 72
-    cursor += 1
+    let row = 1
 
-    const signRow = notice.getRow(cursor)
-    notice.mergeCells(cursor, 1, cursor, 4)
-    const sign = signRow.getCell(1)
-    sign.value = `家长签字：______________　　　　日期：______年____月____日`
-    sign.font = { size: 10, name: '宋体' }
-    sign.alignment = { horizontal: 'right', vertical: 'middle' }
-    signRow.height = 26
-    cursor += 2
-  })
+    ws.mergeCells(row, 1, row, colCount)
+    const titleCell = ws.getCell(row, 1)
+    titleCell.value = titleText
+    titleCell.font = { bold: true, size: 18, name: '微软雅黑', color: { argb: 'FF1F4E78' } }
+    titleCell.alignment = { vertical: 'middle', horizontal: 'center' }
+    ws.getRow(row).height = 40
+    row += 1
 
-  if (watermark) {
-    const footer = `免费版 · ${className || '班级'} · ${today()}`
-    for (const sheet of wb.worksheets) {
-      sheet.headerFooter.oddFooter = `&C${footer}`
-      sheet.headerFooter.evenFooter = `&C${footer}`
+    if (examType || examDate) {
+      ws.mergeCells(row, 1, row, colCount)
+      const sub = ws.getCell(row, 1)
+      sub.value = `${examType}${examDate ? ` · ${examDate}` : ''}`
+      sub.font = { size: 11, name: '微软雅黑', color: { argb: 'FF666666' } }
+      sub.alignment = { vertical: 'middle', horizontal: 'center' }
+      ws.getRow(row).height = 22
+      row += 1
+    }
+    row += 1
+
+    ws.mergeCells(row, 1, row, colCount)
+    const info = ws.getCell(row, 1)
+    info.value = `姓名：${student.name}        班级：${className || '________'}        ${
+      includeRank ? `班级名次：${student.rank}        ` : ''
+    }日期：${examDate || today}`
+    info.font = { size: 11, name: '微软雅黑', color: { argb: 'FF1A1A1A' } }
+    info.alignment = { vertical: 'middle', horizontal: 'left' }
+    ws.getRow(row).height = 24
+    row += 2
+
+    if (includeGrades && analysis.subjects.length > 0) {
+      const gradeHead = ws.getRow(row)
+      gradeHead.getCell(1).value = '科目'
+      analysis.subjects.forEach((subject, i) => {
+        gradeHead.getCell(2 + i).value = subject
+      })
+      gradeHead.getCell(colCount).value = '总分'
+      for (let c = 1; c <= colCount; c += 1) {
+        const cell = gradeHead.getCell(c)
+        cell.font = { bold: true, size: 10, name: '微软雅黑', color: { argb: 'FFFFFFFF' } }
+        cell.fill = HEADER_FILL
+        cell.alignment = { vertical: 'middle', horizontal: 'center' }
+        cell.border = BORDER
+      }
+      ws.getRow(row).height = 22
+      row += 1
+
+      const gradeData = ws.getRow(row)
+      gradeData.getCell(1).value = '成绩'
+      analysis.subjects.forEach((subject, i) => {
+        const score = student.scores[subject]
+        gradeData.getCell(2 + i).value = typeof score === 'number' ? score : '—'
+      })
+      gradeData.getCell(colCount).value = student.total
+      for (let c = 1; c <= colCount; c += 1) {
+        const cell = gradeData.getCell(c)
+        cell.font = { size: 10, name: 'Arial' }
+        cell.alignment = { vertical: 'middle', horizontal: 'center' }
+        cell.border = BORDER
+      }
+      ws.getRow(row).height = 20
+      row += 2
+    }
+
+    const labelRow = ws.getRow(row)
+    labelRow.getCell(1).value = '评语'
+    labelRow.getCell(1).font = { bold: true, size: 11, name: '微软雅黑', color: { argb: 'FF1F4E78' } }
+    ws.getRow(row).height = 22
+    row += 1
+
+    ws.mergeCells(row, 1, row + 5, colCount)
+    const commentCell = ws.getCell(row, 1)
+    commentCell.value = comments[student.name] ?? ''
+    commentCell.font = { size: 11, name: '微软雅黑', color: { argb: 'FF1A1A1A' } }
+    commentCell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true }
+    commentCell.border = BORDER
+    for (let r = row; r <= row + 5; r += 1) ws.getRow(r).height = 20
+    row += 7
+
+    ws.mergeCells(row, 1, row, colCount)
+    const signCell = ws.getCell(row, 1)
+    signCell.value = '班主任签字：________________          家长签字：________________          日期：________________'
+    signCell.font = { size: 11, name: '微软雅黑', color: { argb: 'FF1A1A1A' } }
+    signCell.alignment = { vertical: 'middle', horizontal: 'left' }
+    ws.getRow(row).height = 30
+
+    if (watermarkText) {
+      row += 1
+      ws.mergeCells(row, 1, row, colCount)
+      const wm = ws.getCell(row, 1)
+      wm.value = watermarkText
+      wm.font = { size: 9, italic: true, name: '微软雅黑', color: { argb: 'FF999999' } }
+      wm.alignment = { vertical: 'middle', horizontal: 'center' }
+      ws.getRow(row).height = 18
     }
   }
 
