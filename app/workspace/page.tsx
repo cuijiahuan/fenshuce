@@ -65,6 +65,8 @@ export default function WorkspacePage() {
       setFileName(file.name)
       setComments(new Array(result.students.length).fill(''))
       setOpenIdx(null)
+      setSavedId(null)
+      setSaveMsg('')
       if (!className && result.students[0]?.className) setClassName(result.students[0].className)
     } catch (e) {
       setAnalysis(null)
@@ -132,7 +134,7 @@ export default function WorkspacePage() {
         comments,
       })
       setSavedId(id)
-      setSaveMsg(`已保存到本机 · ${new Date().toLocaleTimeString('zh-CN')}`)
+      setSaveMsg(`已保存 · ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : '保存失败，可能是浏览器空间不足')
     } finally {
@@ -184,8 +186,13 @@ export default function WorkspacePage() {
         </nav>
       </header>
 
+      <div className="page-head">
+        <h1>{className ? `${className} · ${info?.examType ?? ''}` : '工作台'}</h1>
+        <span className="hint">数据只保存在这台电脑的浏览器里</span>
+      </div>
+
       <section className="panel">
-        <h2>1. 选择成绩表</h2>
+        <h2>1　选择成绩表</h2>
         <label className="drop">
           <input
             type="file"
@@ -194,7 +201,7 @@ export default function WorkspacePage() {
             disabled={busy}
           />
           <strong>{busy ? '正在处理…' : fileName || '点击选择文件'}</strong>
-          <span>支持 .xlsx / .xls / .csv，第一行为表头，需包含“姓名”列</span>
+          <span>支持 .xlsx / .xls / .csv，第一行为表头，需包含"姓名"列</span>
         </label>
         {error ? <div className="error">{error}</div> : null}
         {analysis && columns ? (
@@ -222,14 +229,14 @@ export default function WorkspacePage() {
               <b>{analysis.subjects.length}</b>
               <span>科目数</span>
             </div>
-            <div className="stat">
+            <div className="stat hl">
               <b>{summary.weakest ? `${summary.weakest.passRate}%` : '—'}</b>
               <span>及格率最低：{summary.weakest?.subject ?? '—'}</span>
             </div>
           </div>
 
           <section className="panel">
-            <h2>2. 核对数据</h2>
+            <h2>2　核对数据</h2>
             <div className="grid-scroll">
               <table className="grid">
                 <thead>
@@ -244,8 +251,8 @@ export default function WorkspacePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {analysis.students.map((s) => (
-                    <tr key={`${s.name}-${s.rank}`}>
+                  {analysis.students.map((s, i) => (
+                    <tr key={`${s.name}-${i}`}>
                       <td>{s.rank}</td>
                       <td className="name">{s.name}</td>
                       {analysis.subjects.map((subject) => {
@@ -264,7 +271,7 @@ export default function WorkspacePage() {
 
           <section className="panel">
             <div className="cmt-bar">
-              <h2 style={{ margin: 0 }}>3. 写评语</h2>
+              <h2 style={{ margin: 0 }}>3　写评语</h2>
               <div className="cmt-actions">
                 <span className="hint">
                   已填 {filled} / {analysis.students.length}
@@ -274,7 +281,7 @@ export default function WorkspacePage() {
                   保存到本机
                 </button>
                 <button className="btn ghost sm" onClick={autoFill}>
-                  按成绩智能套用（只填空白）
+                  智能套用（只填空白）
                 </button>
               </div>
             </div>
@@ -284,9 +291,7 @@ export default function WorkspacePage() {
                 <div className={`cmt-row ${openIdx === i ? 'open' : ''}`} key={`${s.name}-${i}`}>
                   <span className="cmt-rank">{s.rank}</span>
                   <span className="cmt-name">{s.name}</span>
-                  <span className={`cmt-prev ${comments[i] ? '' : 'empty'}`}>
-                    {comments[i] || '未填写'}
-                  </span>
+                  <span className={`cmt-prev ${comments[i] ? '' : 'empty'}`}>{comments[i] || '未填写'}</span>
                   <button className="cmt-btn" onClick={() => setOpenIdx(openIdx === i ? null : i)}>
                     {comments[i] ? '修改' : '写评语'}
                   </button>
@@ -294,7 +299,7 @@ export default function WorkspacePage() {
                   {openIdx === i ? (
                     <div className="cmt-editor">
                       <p className="cmt-tip">
-                        {s.name}：平均分 {s.average}，{s.grade}。推荐三条，点一下即套用，再改成自己的话。
+                        {s.name}：平均分 {s.average}，{s.grade}。下面三条按成绩推荐，点一下即套用，再改成自己的话。
                       </p>
                       <div className="tmpl-grid">
                         {recommendations[i]?.map((rec) => (
@@ -319,7 +324,7 @@ export default function WorkspacePage() {
                         onChange={(e) => setComment(i, e.target.value)}
                       />
                       <div className="cmt-meta">
-                        {(comments[i] ?? '').length} 字
+                        <span>{(comments[i] ?? '').length} 字</span>
                         <button className="cmt-btn" onClick={() => setOpenIdx(null)}>
                           收起
                         </button>
@@ -332,7 +337,7 @@ export default function WorkspacePage() {
           </section>
 
           <section className="panel">
-            <h2>4. 导出通知书</h2>
+            <h2>4　导出通知书</h2>
             <div className="field-row">
               <label>
                 学校名称
@@ -351,7 +356,7 @@ export default function WorkspacePage() {
               {busy ? '正在生成…' : '导出 Excel（免费版）'}
             </button>
             <p className="note">
-              导出内容：一张成绩册 + 每位学生一张 A4 通知书。未填写评语的学生，评语栏留空供手写。
+              导出内容：一张成绩册 + 每位学生一张 A4 通知书。未填写评语的学生，评语栏留空供手写。免费版在页脚带来源标记。
             </p>
           </section>
         </>

@@ -41,12 +41,18 @@ export default function HistoryPage() {
         </Link>
         <nav>
           <Link href="/workspace/">工作台</Link>
+          <Link href="/">返回首页</Link>
         </nav>
       </header>
 
+      <div className="page-head">
+        <h1>本机记录</h1>
+        <span className="hint">数据只保存在这台电脑的浏览器里，不会上传</span>
+      </div>
+
       <section className="panel">
         <div className="cmt-bar">
-          <h2 style={{ margin: 0 }}>本机记录</h2>
+          <h2 style={{ margin: 0 }}>已保存的班级</h2>
           <div className="cmt-actions">
             {items && items.length > 0 ? (
               <button className="btn ghost sm" onClick={handleClear}>
@@ -59,16 +65,12 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        <p className="note" style={{ marginTop: 0 }}>
-          这些数据只保存在这台电脑的浏览器里，不会上传。换电脑或清缓存前请先导出备份。
-        </p>
-
         {error ? <div className="error">{error}</div> : null}
 
         {items === null ? (
           <p className="note">正在读取…</p>
         ) : items.length === 0 ? (
-          <p className="note">还没有保存过班级。在工作台导出前点「保存到本机」即可。</p>
+          <p className="note">还没有保存过班级。在工作台写完评语后点「保存到本机」即可。</p>
         ) : (
           <div className="cmt-list">
             {items.map((it) => (
@@ -93,6 +95,10 @@ export default function HistoryPage() {
             ))}
           </div>
         )}
+
+        <p className="note">
+          换电脑或清理浏览器数据前，请先把导出的 Excel 留存好——本机记录无法从服务器恢复。
+        </p>
       </section>
     </main>
   )
