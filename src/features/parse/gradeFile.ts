@@ -31,10 +31,21 @@ function isNumericCell(value: string): boolean {
   return v !== '' && Number.isFinite(Number(v))
 }
 
-/** 去掉表格顶部只有一个非空单元格的大标题行 */
+/**
+ * 判断是否为标题行：
+ * - 整行只有一个非空单元格（未展开的合并单元格）
+ * - 或整行非空单元格内容完全相同（合并单元格被读取器展开到每一列）
+ */
+function isTitleRow(row: string[]): boolean {
+  const cells = row.map((c) => c.trim()).filter((c) => c !== '')
+  if (cells.length <= 1) return true
+  return new Set(cells).size === 1
+}
+
+/** 去掉表格顶部的大标题行（可能连续多行） */
 export function stripTitleRows(matrix: string[][]): string[][] {
   const out = [...matrix]
-  while (out.length > 2 && out[0].filter((c) => c.trim() !== '').length <= 1) {
+  while (out.length > 2 && isTitleRow(out[0])) {
     out.shift()
   }
   return out
@@ -54,10 +65,22 @@ export function detectColumns(rawMatrix: string[][]): ColumnInfo {
   const idIdx = headers.findIndex((h) => ID_PATTERN.test(h))
   const classIdx = headers.findIndex((h) => CLASS_PATTERN.test(h))
 
+  // 非成绩列：所有命中关键词的列都要排除（同一张表可能既有「序号」又有「学号」）
+  const nonScoreCols = new Set<number>()
+  headers.forEach((header, idx) => {
+    if (
+      NAME_PATTERN.test(header) ||
+      ID_PATTERN.test(header) ||
+      CLASS_PATTERN.test(header) ||
+      NON_SCORE_PATTERN.test(header)
+    ) {
+      nonScoreCols.add(idx)
+    }
+  })
+
   const scoreIdxs: number[] = []
   headers.forEach((header, idx) => {
-    if (idx === nameIdx || idx === idIdx || idx === classIdx) return
-    if (NON_SCORE_PATTERN.test(header)) return
+    if (nonScoreCols.has(idx)) return
     const values = dataRows.map((r) => (r[idx] ?? '').trim()).filter((v) => v !== '')
     if (values.length === 0) return
     if (values.filter(isNumericCell).length / values.length >= 0.8) scoreIdxs.push(idx)

@@ -1,5 +1,6 @@
 // 成绩统计纯函数：排名、平均分、及格率、优秀率、分数段
 // 来源：旧站 lib/exam-stats.ts，无副作用，便于单测与浏览器端复用
+import { stripTitleRows } from '../parse/gradeFile'
 
 const NAME_PATTERN = /姓名|学生姓名|名字|name/i
 const ID_PATTERN = /学号|考号|编号|序号|座号/
@@ -15,6 +16,8 @@ export interface ExamStudent {
   scores: Record<string, number>
   total: number
   average: number
+  /** 按各科满分折算后的百分制平均，用于等级与分数段 */
+  pctAverage: number
   grade: string
 }
 
@@ -26,6 +29,12 @@ export interface SubjectStat {
   passRate: number
   excellentRate: number
   validCount: number
+  /** 该科满分，默认 100 */
+  fullMark: number
+  /** 该科及格线（满分 × 60%） */
+  passLine: number
+  /** 该科优秀线（满分 × 90%） */
+  excellentLine: number
 }
 
 export interface ScoreBand {
@@ -96,11 +105,8 @@ export function analyzeGrades(
     throw new Error('至少需要一行表头和一行学生成绩')
   }
 
-  // 容忍表格顶部被复制进来的大标题行（只有一个非空单元格）
-  const source = [...matrix]
-  if (source.length > 2 && source[0].filter((c) => c.trim() !== '').length <= 1) {
-    source.shift()
-  }
+  // 容忍表格顶部被复制进来的大标题行（含合并单元格被展开的情况）
+  const source = stripTitleRows([...matrix])
 
   const headers = source[0].map((h, i) => h.trim() || `列${i + 1}`)
   const dataRows = source.slice(1).filter((row) => row.some((c) => c.trim() !== ''))
@@ -109,13 +115,30 @@ export function analyzeGrades(
   const idIdx = mapping ? mapping.idIdx : headers.findIndex((h) => ID_PATTERN.test(h))
   const classIdx = mapping ? mapping.classIdx : headers.findIndex((h) => CLASS_PATTERN.test(h))
 
+  // 非成绩列：所有命中关键词的列都要排除（表里可能同时有「序号」和「学号」）
+  const nonScoreCols = new Set<number>()
+  if (!mapping) {
+    headers.forEach((header, idx) => {
+      if (
+        NAME_PATTERN.test(header) ||
+        ID_PATTERN.test(header) ||
+        CLASS_PATTERN.test(header) ||
+        NON_SCORE_PATTERN.test(header)
+      ) {
+        nonScoreCols.add(idx)
+      }
+    })
+    if (nameIdx >= 0) nonScoreCols.add(nameIdx)
+    if (idIdx >= 0) nonScoreCols.add(idIdx)
+    if (classIdx >= 0) nonScoreCols.add(classIdx)
+  }
+
   let scoreIdxs: number[] = []
   if (mapping) {
     scoreIdxs = mapping.scoreIdxs.filter((i) => i >= 0 && i < headers.length)
   } else {
     headers.forEach((header, idx) => {
-      if (idx === nameIdx || idx === idIdx || idx === classIdx) return
-      if (NON_SCORE_PATTERN.test(header)) return
+      if (nonScoreCols.has(idx)) return
       const values = dataRows.map((r) => (r[idx] ?? '').trim()).filter((v) => v !== '')
       if (values.length === 0) return
       const numericRatio = values.filter(isNumericCell).length / values.length
@@ -127,7 +150,21 @@ export function analyzeGrades(
     throw new Error('没有识别到成绩列，请确认第一行是表头（如 学号、姓名、语文、数学、英语）')
   }
 
-  const subjects = scoreIdxs.map((i) => headers[i])
+  // 科目名去重：表头重复（如两列都叫「数学」）时，scores 以科目名为键，会互相覆盖
+  const rawSubjects = scoreIdxs.map((i) => headers[i])
+  const seen = new Map<string, number>()
+  const subjects = rawSubjects.map((s) => {
+    const n = (seen.get(s) ?? 0) + 1
+    seen.set(s, n)
+    return n === 1 ? s : `${s}(${n})`
+  })
+  // 从表头解析满分：「语文(150)」「数学（100分）」都认，缺省按 100
+  const fullMarks = scoreIdxs.map((i) => {
+    const m = headers[i].match(/[（(]\s*(\d{2,3})\s*[)）]/)
+    const n = m ? Number(m[1]) : 100
+    return n >= 10 && n <= 300 ? n : 100
+  })
+
   const fallbackNameIdx = nameIdx >= 0 ? nameIdx : headers.findIndex((_, i) => !scoreIdxs.includes(i))
   if (nameIdx < 0) warnings.push('未识别到「姓名」列，已用第一列作为学生姓名')
 
@@ -135,10 +172,13 @@ export function analyzeGrades(
   dataRows.forEach((row, rowIdx) => {
     const scores: Record<string, number> = {}
     let validCount = 0
+    let pctSum = 0
     scoreIdxs.forEach((colIdx, si) => {
       const raw = (row[colIdx] ?? '').trim()
       if (isNumericCell(raw)) {
-        scores[subjects[si]] = toNumber(raw)
+        const v = toNumber(raw)
+        scores[subjects[si]] = v
+        pctSum += (v / fullMarks[si]) * 100
         validCount += 1
       }
     })
@@ -149,6 +189,7 @@ export function analyzeGrades(
 
     const total = Object.values(scores).reduce((a, b) => a + b, 0)
     const average = total / validCount
+    const pctAverage = pctSum / validCount
     const name = fallbackNameIdx >= 0 ? (row[fallbackNameIdx] ?? '').trim() : ''
     const id = idIdx >= 0 ? (row[idIdx] ?? '').trim() : ''
     const className = classIdx >= 0 ? (row[classIdx] ?? '').trim() : ''
@@ -161,6 +202,7 @@ export function analyzeGrades(
       scores,
       total: Math.round(total * 10) / 10,
       average: Math.round(average * 10) / 10,
+      pctAverage: Math.round(pctAverage * 10) / 10,
       grade: '',
     })
   })
@@ -178,17 +220,20 @@ export function analyzeGrades(
 
   const goodLine = passLine + (excellentLine - passLine) / 2
   students.forEach((student) => {
-    if (student.average >= excellentLine) student.grade = '优秀'
-    else if (student.average >= goodLine) student.grade = '良好'
-    else if (student.average >= passLine) student.grade = '及格'
+    if (student.pctAverage >= excellentLine) student.grade = '优秀'
+    else if (student.pctAverage >= goodLine) student.grade = '良好'
+    else if (student.pctAverage >= passLine) student.grade = '及格'
     else student.grade = '不及格'
   })
 
-  const subjectStats: SubjectStat[] = subjects.map((subject) => {
+  const subjectStats: SubjectStat[] = subjects.map((subject, si) => {
+    const fullMark = fullMarks[si]
+    const subPass = Math.round(fullMark * 0.6 * 10) / 10
+    const subExcellent = Math.round(fullMark * 0.9 * 10) / 10
     const values = students.map((s) => s.scores[subject]).filter((v): v is number => typeof v === 'number')
     const sum = values.reduce((a, b) => a + b, 0)
-    const passCount = values.filter((v) => v >= passLine).length
-    const excellentCount = values.filter((v) => v >= excellentLine).length
+    const passCount = values.filter((v) => v >= subPass).length
+    const excellentCount = values.filter((v) => v >= subExcellent).length
     return {
       subject,
       average: values.length ? Math.round((sum / values.length) * 10) / 10 : 0,
@@ -197,10 +242,13 @@ export function analyzeGrades(
       passRate: values.length ? Math.round((passCount / values.length) * 1000) / 10 : 0,
       excellentRate: values.length ? Math.round((excellentCount / values.length) * 1000) / 10 : 0,
       validCount: values.length,
+      fullMark,
+      passLine: subPass,
+      excellentLine: subExcellent,
     }
   })
 
-  // 分数段按平均分划分，避免总分满分不同导致分段无意义
+  // 分数段按折算后的百分制平均分划分，避免各科满分不同导致分段无意义
   const bandDefs = [
     { label: '0-60', min: 0, max: 60 },
     { label: '60-70', min: 60, max: 70 },
@@ -209,7 +257,7 @@ export function analyzeGrades(
     { label: '90-100', min: 90, max: Number.POSITIVE_INFINITY },
   ]
   const bands: ScoreBand[] = bandDefs.map((band) => {
-    const count = students.filter((s) => s.average >= band.min && s.average < band.max).length
+    const count = students.filter((s) => s.pctAverage >= band.min && s.pctAverage < band.max).length
     return { label: band.label, count, ratio: Math.round((count / students.length) * 1000) / 10 }
   })
 
@@ -237,8 +285,8 @@ export function toSubjectRows(result: ExamAnalysis): Record<string, unknown>[] {
     平均分: s.average,
     最高分: s.max,
     最低分: s.min,
-    [`及格率(≥${result.passLine})`]: `${s.passRate}%`,
-    [`优秀率(≥${result.excellentLine})`]: `${s.excellentRate}%`,
+    [`及格率(≥${s.passLine})`]: `${s.passRate}%`,
+    [`优秀率(≥${s.excellentLine})`]: `${s.excellentRate}%`,
     有效人数: s.validCount,
   }))
 }
