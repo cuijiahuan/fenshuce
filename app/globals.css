@@ -1,16 +1,16 @@
 :root {
-  --ink: #1e2a38;
-  --navy: #17324d;
+  --ink: #18232f;
+  --navy: #16324f;
   --navy-soft: #2f5578;
-  --muted: #6b7683;
-  --warm: #b1613a;
+  --muted: #6a7683;
+  --warm: #a8572f;
   --paper: #ffffff;
-  --paper-2: #fbfaf7;
-  --line: #e4e1da;
-  --line-2: #edeae3;
+  --paper-2: #faf9f6;
+  --line: #e3dfd6;
+  --line-2: #eeebe4;
   --bg: #f3f1ec;
-  --radius: 10px;
-  --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  --radius: 12px;
+  --serif: "Songti SC", "SimSun", "Noto Serif SC", Georgia, serif;
 }
 
 * {
@@ -24,9 +24,10 @@ body {
   background: var(--paper-2);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  font-size: 15px;
-  line-height: 1.75;
+  font-size: 16px;
+  line-height: 1.8;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 a {
@@ -39,9 +40,9 @@ button {
 }
 
 .shell {
-  max-width: 1000px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 32px;
 }
 
 /* ---------- 顶栏 ---------- */
@@ -49,18 +50,18 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 0;
+  height: 66px;
   border-bottom: 1px solid var(--line-2);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   font-weight: 700;
-  font-size: 15.5px;
+  font-size: 16px;
   color: var(--navy);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
 }
 
 .brand-mark {
@@ -71,8 +72,12 @@ button {
 
 .topbar nav {
   display: flex;
-  gap: 22px;
-  font-size: 13px;
+  align-items: center;
+  gap: 26px;
+  font-size: 13.5px;
+}
+
+.topbar nav a {
   color: var(--muted);
 }
 
@@ -86,20 +91,24 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 40px;
-  padding: 0 20px;
+  height: 46px;
+  padding: 0 26px;
   background: var(--navy);
   color: #fff;
   border: none;
-  border-radius: 7px;
-  font-size: 14px;
+  border-radius: 8px;
+  font-size: 15px;
   font-weight: 600;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+  box-shadow: 0 6px 18px -8px rgba(22, 50, 79, 0.5);
 }
 
 .btn:hover {
-  background: #24476a;
+  background: #20456a;
 }
 
 .btn:disabled {
@@ -129,74 +138,83 @@ button {
   color: var(--muted);
 }
 
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 16px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
 /* ---------- 首屏 ---------- */
 .hero {
   display: grid;
-  grid-template-columns: 1.04fr 0.96fr;
-  gap: 48px;
-  padding: 58px 0 44px;
+  grid-template-columns: 1.06fr 0.94fr;
+  gap: 64px;
+  padding: 76px 0 64px;
   align-items: center;
 }
 
 .hero h1 {
-  font-family: var(--serif);
-  font-size: 36px;
-  line-height: 1.34;
-  margin: 0 0 16px;
+  font-size: 42px;
+  line-height: 1.26;
+  margin: 0 0 20px;
   color: var(--navy);
-  letter-spacing: -0.6px;
+  font-weight: 700;
+  letter-spacing: -1.4px;
 }
 
 .hero h1 em {
   font-style: normal;
-  position: relative;
-  white-space: nowrap;
-}
-
-.hero h1 em::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 1px;
-  height: 7px;
-  background: rgba(177, 97, 58, 0.2);
-  z-index: -1;
+  background: linear-gradient(transparent 64%, rgba(168, 87, 47, 0.22) 64%);
+  padding-bottom: 2px;
 }
 
 .hero p {
-  margin: 0 0 22px;
+  margin: 0 0 28px;
   color: var(--muted);
-  font-size: 14.5px;
-  line-height: 1.85;
-  max-width: 420px;
+  font-size: 16px;
+  line-height: 1.9;
+  max-width: 30em;
 }
 
 .hero-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
 .proof {
-  margin-top: 26px;
-  padding-top: 20px;
+  margin-top: 40px;
+  padding-top: 22px;
   border-top: 1px solid var(--line-2);
-  display: flex;
-  gap: 26px;
-  max-width: 420px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 440px;
+}
+
+.proof > div + div {
+  border-left: 1px solid var(--line-2);
+  padding-left: 20px;
 }
 
 .proof b {
   display: block;
-  font-size: 18px;
+  font-size: 21px;
+  line-height: 1.4;
   color: var(--navy);
+  font-weight: 700;
+  letter-spacing: -0.4px;
   font-variant-numeric: tabular-nums;
 }
 
 .proof span {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 
@@ -204,59 +222,68 @@ button {
 .ba {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .mini {
   flex: 1;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 13px;
-  box-shadow: 0 6px 20px rgba(30, 42, 56, 0.07);
+  border-radius: 12px;
+  padding: 18px 16px;
+  box-shadow:
+    0 1px 2px rgba(22, 50, 79, 0.05),
+    0 14px 34px -12px rgba(22, 50, 79, 0.18);
 }
 
 .mini .mt {
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
   color: #9aa3ac;
-  margin-bottom: 9px;
+  margin-bottom: 14px;
   font-weight: 700;
 }
 
 .rows {
   display: grid;
+  gap: 7px;
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
   gap: 5px;
 }
 
-.rows i {
+.sheet span {
   display: block;
-  height: 7px;
+  height: 9px;
   border-radius: 2px;
   background: #eae7e0;
 }
 
-.rows i.h {
-  height: 8px;
-  background: #c9d3dc;
+.sheet span.hd {
+  height: 11px;
+  background: #c6d1db;
 }
 
-.rows i.s {
-  width: 62%;
+.sheet span.nm {
+  background: #dfe3e6;
 }
 
-.rows i.m {
-  width: 82%;
+.sheet span.hot {
+  background: rgba(168, 87, 47, 0.22);
 }
 
 .ba .arrow {
   flex: none;
-  color: #b9c2cb;
-  font-size: 17px;
+  color: #c2cad2;
+  font-size: 16px;
+  line-height: 1;
 }
 
 .mini.out {
-  border-color: rgba(23, 50, 77, 0.22);
+  border-color: rgba(22, 50, 79, 0.26);
 }
 
 .mini.out .mt {
@@ -264,66 +291,66 @@ button {
 }
 
 .out-inner {
-  font-size: 9.5px;
-  line-height: 1.95;
-  color: #b6bfc8;
+  font-family: var(--serif);
+  font-size: 11px;
+  line-height: 2.05;
+  color: #8d99a5;
+  letter-spacing: 0.01em;
 }
 
 .out-inner .t {
   display: block;
   text-align: center;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--navy);
-  letter-spacing: 0.06em;
-  margin-bottom: 6px;
+  letter-spacing: 0.1em;
+  margin-bottom: 10px;
 }
 
 .out-inner .sign {
   display: block;
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px dashed #ddd9d0;
-  font-size: 8.5px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px dashed #dcd7cd;
+  font-size: 10px;
   text-align: right;
+  color: #a9b3bd;
 }
 
 /* ---------- 三步 ---------- */
 .steps {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 44px;
   border-top: 1px solid var(--line-2);
-  border-bottom: 1px solid var(--line-2);
+  padding: 34px 0 10px;
 }
 
 .step {
-  padding: 26px 28px;
-  border-right: 1px solid var(--line-2);
-}
-
-.step:last-child {
-  border-right: none;
+  padding: 0;
 }
 
 .step b {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 14px;
+  gap: 10px;
+  font-size: 15.5px;
   color: var(--navy);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  letter-spacing: 0.01em;
 }
 
 .step s {
   text-decoration: none;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   flex: none;
-  border-radius: 50%;
-  background: #eef2f6;
-  color: var(--navy-soft);
-  font-size: 11px;
-  font-family: ui-monospace, Menlo, monospace;
+  border-radius: 5px;
+  background: rgba(168, 87, 47, 0.09);
+  color: var(--warm);
+  font-size: 11.5px;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -331,46 +358,69 @@ button {
 
 .step p {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--muted);
-  line-height: 1.8;
+  line-height: 1.85;
 }
 
 /* ---------- 隐私条 ---------- */
 .privacy {
   background: var(--navy);
-  color: #dde6ee;
-  padding: 22px 28px;
-  margin-top: 34px;
-  border-radius: 8px;
-  display: flex;
-  gap: 26px;
-  align-items: center;
-  flex-wrap: wrap;
+  color: #c8d6e2;
+  padding: 28px 32px;
+  margin-top: 52px;
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 30px;
+  align-items: start;
 }
 
 .privacy strong {
   color: #fff;
   font-size: 13.5px;
-  flex: none;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
 }
 
 .privacy ul {
   margin: 0;
   padding: 0;
   list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 28px;
+  font-size: 13px;
+}
+
+.privacy li {
   display: flex;
-  gap: 22px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  color: #b9c9d8;
+  gap: 9px;
+  line-height: 1.7;
 }
 
 .privacy li::before {
-  content: "·";
-  margin-right: 6px;
-  color: #7e9cb8;
+  content: "✓";
+  flex: none;
+  color: #86a9c8;
+  font-size: 11px;
+  line-height: 1.9;
+}
+
+/* ---------- 页脚 ---------- */
+.foot {
+  padding: 26px 0 56px;
+  border-top: 1px solid var(--line-2);
+  margin-top: 26px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.foot a {
+  color: var(--muted);
+}
+
+.foot a:hover {
+  color: var(--navy);
 }
 
 /* ---------- 面板 ---------- */
@@ -388,11 +438,11 @@ button {
 }
 
 .page-head h1 {
-  font-family: var(--serif);
-  font-size: 24px;
+  font-size: 25px;
   margin: 0;
   color: var(--navy);
-  letter-spacing: 0.01em;
+  letter-spacing: -0.4px;
+  font-weight: 700;
 }
 
 .panel {
@@ -406,10 +456,10 @@ button {
 .panel > h2,
 .panel h2 {
   margin: 0 0 14px;
-  font-family: var(--serif);
-  font-size: 17px;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--navy);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 /* 上传区 */
@@ -932,6 +982,9 @@ table.grid tr:last-child td {
 }
 
 @media (max-width: 860px) {
+  .shell {
+    padding: 0 20px;
+  }
   .price-grid {
     grid-template-columns: 1fr;
   }
@@ -940,21 +993,40 @@ table.grid tr:last-child td {
   }
   .hero {
     grid-template-columns: 1fr;
-    gap: 26px;
-    padding: 34px 0 28px;
+    gap: 36px;
+    padding: 36px 0 20px;
   }
   .hero h1 {
-    font-size: 27px;
+    font-size: 30px;
+    letter-spacing: -0.8px;
+  }
+  .hero p {
+    font-size: 15px;
+  }
+  .proof {
+    margin-top: 28px;
   }
   .steps {
     grid-template-columns: 1fr;
+    gap: 0;
+    padding-top: 8px;
   }
   .step {
-    border-right: none;
+    padding: 18px 0;
     border-bottom: 1px solid var(--line-2);
   }
   .step:last-child {
     border-bottom: none;
+  }
+  .privacy {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 24px 22px;
+    margin-top: 36px;
+  }
+  .privacy ul {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
   .stats {
     grid-template-columns: 1fr 1fr;

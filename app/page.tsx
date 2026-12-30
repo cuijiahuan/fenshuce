@@ -34,6 +34,7 @@ export default function HomePage() {
 
       <section className="hero">
         <div>
+          <span className="eyebrow">Excel 成绩表 → A4 通知书</span>
           <h1>
             把一张成绩表，变成
             <br />
@@ -67,15 +68,13 @@ export default function HomePage() {
         <div className="ba">
           <div className="mini">
             <div className="mt">上传的成绩表</div>
-            <div className="rows">
-              <i className="h" />
-              <i className="m" />
-              <i />
-              <i className="s" />
-              <i />
-              <i className="m" />
-              <i className="s" />
-              <i />
+            <div className="sheet">
+              {Array.from({ length: 20 }).map((_, i) => (
+                <span
+                  key={i}
+                  className={i < 4 ? 'hd' : i % 4 === 3 ? 'hot' : i % 4 === 0 ? 'nm' : ''}
+                />
+              ))}
             </div>
           </div>
           <div className="arrow">→</div>
