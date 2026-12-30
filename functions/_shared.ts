@@ -57,4 +57,5 @@ export function tokenCookie(value: string): string {
 export const PLANS: Record<number, { quota: number; days: number; label: string }> = {
   1: { quota: 5, days: 120, label: '单学期卡' },
   2: { quota: 12, days: 240, label: '双学期卡' },
+  3: { quota: 5, days: 60, label: '单次导出' },
 }

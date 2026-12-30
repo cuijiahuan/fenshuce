@@ -7,6 +7,7 @@ import { analyzeGrades, type ExamAnalysis } from '@/features/stats/examStats'
 import { buildNoticeWorkbook } from '@/features/export/buildNoticeWorkbook'
 import { recommendTemplates, buildContext, fillTemplate } from '@/features/comment/templates'
 import { saveClass, loadClass } from '@/features/store/repository'
+import EntitlementBar from '@/components/EntitlementBar'
 
 export default function WorkspacePage() {
   const [analysis, setAnalysis] = useState<ExamAnalysis | null>(null)
@@ -180,6 +181,8 @@ export default function WorkspacePage() {
         <h1>{className ? `${className} · ${info?.examType ?? ''}` : '工作台'}</h1>
         <span className="hint">数据只保存在这台电脑的浏览器里</span>
       </div>
+
+      <EntitlementBar />
 
       <section className="panel">
         <h2>1　选择成绩表</h2>
