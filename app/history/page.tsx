@@ -41,6 +41,7 @@ export default function HistoryPage() {
         </Link>
         <nav>
           <Link href="/workspace/">工作台</Link>
+          <Link href="/pricing/">定价</Link>
           <Link href="/">返回首页</Link>
         </nav>
       </header>

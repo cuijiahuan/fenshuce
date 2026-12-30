@@ -26,8 +26,9 @@ export default function HomePage() {
           分数册
         </div>
         <nav>
-          <Link href="/workspace/">开始使用</Link>
+          <Link href="/pricing/">定价</Link>
           <Link href="/history/">本机记录</Link>
+          <Link href="/workspace/">开始使用</Link>
         </nav>
       </header>
 
@@ -124,7 +125,10 @@ export default function HomePage() {
         </ul>
       </section>
 
-      <div className="foot">分数册 · 成绩统计与家长通知书导出</div>
+      <div className="foot">
+        <Link href="/pricing/">定价</Link>　·　<Link href="/privacy/">隐私政策</Link>　·　
+        <Link href="/terms/">用户协议</Link>
+      </div>
     </main>
   )
 }

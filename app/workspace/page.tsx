@@ -181,6 +181,7 @@ export default function WorkspacePage() {
           分数册
         </Link>
         <nav>
+          <Link href="/pricing/">定价</Link>
           <Link href="/history/">本机记录</Link>
           <Link href="/">返回首页</Link>
         </nav>
