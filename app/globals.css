@@ -421,6 +421,81 @@ button {
   line-height: 1.9;
 }
 
+/* ---------- 优势 ---------- */
+.adv {
+  margin-top: 60px;
+}
+
+.adv-head {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 28px;
+  align-items: baseline;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.adv-head h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.3px;
+  color: var(--navy);
+}
+
+.adv-head p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+.adv-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: 24px;
+  background: var(--line-2);
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.adv-card {
+  background: var(--paper);
+  padding: 24px 26px 26px;
+}
+
+.adv-k {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--warm);
+  font-variant-numeric: tabular-nums;
+}
+
+.adv-card h3 {
+  margin: 0 0 8px;
+  font-size: 15.5px;
+  letter-spacing: 0.01em;
+  color: var(--navy);
+}
+
+.adv-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+.adv-foot {
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
 /* ---------- 页脚 ---------- */
 /* ---------- 页脚 ---------- */
 .site-foot {
@@ -1215,6 +1290,16 @@ table.grid tr:last-child td {
   .privacy ul {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+  .adv {
+    margin-top: 40px;
+  }
+  .adv-head {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .adv-grid {
+    grid-template-columns: 1fr;
   }
   .stats {
     grid-template-columns: 1fr 1fr;

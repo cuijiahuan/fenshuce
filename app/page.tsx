@@ -12,13 +12,13 @@ export default function HomePage() {
             能打印的<em>家长通知书</em>
           </h1>
           <p>
-            上传 Excel，自动算总分、排名、及格率，一键导出成绩册与通知书。成绩只在你的浏览器里处理，不上传服务器。
+            Excel 导入，自动算总分、名次、及格率，30 条评语模板直接套用，一键导出成绩册与家长通知书。成绩只在你的浏览器里处理，不上传服务器。
           </p>
           <div className="hero-actions">
             <Link className="btn" href="/workspace/">
               免费试一次
             </Link>
-            <span className="hint">不用注册，不用登录</span>
+            <span className="hint">不用注册、不用登录，成绩不上传</span>
           </div>
           <div className="proof">
             <div>
@@ -83,6 +83,48 @@ export default function HomePage() {
           </b>
           <p>一张成绩册 + 每位学生一张 A4 通知书，含签字栏，直接打印。</p>
         </div>
+      </section>
+
+      <section className="adv">
+        <div className="adv-head">
+          <h2>为什么用它</h2>
+          <p>
+            同一件活，用 Excel 手工排版要两三个小时，这里三分钟。省下来的时间来自四件事——第一件，是拿「云同步」换来的。
+          </p>
+        </div>
+        <div className="adv-grid">
+          <article className="adv-card">
+            <span className="adv-k">01</span>
+            <h3>成绩不出这台电脑</h3>
+            <p>
+              表格在你自己的浏览器里解析，不上传服务器、不建云班级、不需要联网登录。关掉页面即从内存清除，本机缓存一次点击就能清空。
+            </p>
+          </article>
+          <article className="adv-card">
+            <span className="adv-k">02</span>
+            <h3>导出的是 A4 通知书，不是一张表</h3>
+            <p>
+              每位学生一页，科目、总分、评语、班主任与家长签字栏都排好版，直接打印下发；另附一张成绩册，用来留档和核对。
+            </p>
+          </article>
+          <article className="adv-card">
+            <span className="adv-k">03</span>
+            <h3>不用注册，也不用装软件</h3>
+            <p>
+              打开网页就能用，核销码输进去立即生效；换电脑用 12 位恢复码迁移。不绑手机号，不留账号和密码。
+            </p>
+          </article>
+          <article className="adv-card">
+            <span className="adv-k">04</span>
+            <h3>评语从模板里挑，不用从零写</h3>
+            <p>
+              30 条评语模板按成绩自动推荐三条，句首自动轮换，一整班的评语不会撞成同一个开头；挑完还能改成自己的话。
+            </p>
+          </article>
+        </div>
+        <p className="adv-foot">
+          名次只给自己看：默认不写进通知书，页面不公开、不生成分享链接，也不会替你外发给任何人。
+        </p>
       </section>
 
       <section className="privacy">
