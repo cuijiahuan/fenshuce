@@ -79,9 +79,10 @@ button {
 }
 
 .brand-mark {
-  width: 20px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   flex: none;
+  border-radius: 6px;
 }
 
 .topbar nav {
