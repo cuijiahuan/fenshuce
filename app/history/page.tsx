@@ -35,17 +35,6 @@ export default function HistoryPage() {
 
   return (
     <main className="shell workspace">
-      <header className="topbar">
-        <Link className="brand" href="/">
-          分数册
-        </Link>
-        <nav>
-          <Link href="/workspace/">工作台</Link>
-          <Link href="/pricing/">定价</Link>
-          <Link href="/">返回首页</Link>
-        </nav>
-      </header>
-
       <div className="page-head">
         <h1>本机记录</h1>
         <span className="hint">数据只保存在这台电脑的浏览器里，不会上传</span>

@@ -176,17 +176,6 @@ export default function WorkspacePage() {
 
   return (
     <main className="shell workspace">
-      <header className="topbar">
-        <Link className="brand" href="/">
-          分数册
-        </Link>
-        <nav>
-          <Link href="/pricing/">定价</Link>
-          <Link href="/history/">本机记录</Link>
-          <Link href="/">返回首页</Link>
-        </nav>
-      </header>
-
       <div className="page-head">
         <h1>{className ? `${className} · ${info?.examType ?? ''}` : '工作台'}</h1>
         <span className="hint">数据只保存在这台电脑的浏览器里</span>

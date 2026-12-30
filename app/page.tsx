@@ -1,37 +1,8 @@
 import Link from 'next/link'
 
-function BrandMark() {
-  return (
-    <svg className="brand-mark" width="20" height="24" viewBox="0 0 22 26" aria-hidden="true">
-      <rect x="4.5" y="1.5" width="15" height="19" rx="1.6" fill="#dce4ec" />
-      <rect x="2" y="4" width="15" height="19" rx="1.6" fill="#fff" stroke="#17324D" strokeWidth="1.2" />
-      <path
-        d="M8.2 13.4l2.2 2.2 4.2-4.6"
-        fill="none"
-        stroke="#17324D"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 export default function HomePage() {
   return (
     <main className="shell">
-      <header className="topbar">
-        <div className="brand">
-          <BrandMark />
-          分数册
-        </div>
-        <nav>
-          <Link href="/pricing/">定价</Link>
-          <Link href="/history/">本机记录</Link>
-          <Link href="/workspace/">开始使用</Link>
-        </nav>
-      </header>
-
       <section className="hero">
         <div>
           <span className="eyebrow">Excel 成绩表 → A4 通知书</span>
@@ -123,11 +94,6 @@ export default function HomePage() {
           <li>排名默认不写进通知书</li>
         </ul>
       </section>
-
-      <div className="foot">
-        <Link href="/pricing/">定价</Link>　·　<Link href="/privacy/">隐私政策</Link>　·　
-        <Link href="/terms/">用户协议</Link>
-      </div>
     </main>
   )
 }

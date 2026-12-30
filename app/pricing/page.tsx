@@ -1,24 +1,41 @@
-import Link from 'next/link'
+'use client'
 
+import Link from 'next/link'
+import { useState } from 'react'
+
+// TODO 开通爱发电店铺后，把三个商品的真实链接填进来
+const AFDIAN_SHOP = 'https://afdian.com/a/fenshuce'
 const PLANS = [
-  { price: '9.9', name: '单次导出', desc: '一次付费，导出 5 个班。适合一学期只做一次的情况' },
-  { price: '49', name: '单学期卡', desc: '本学期不限班级、不限次数。最常见的选择', pick: true, tag: '最多人选' },
-  { price: '89', name: '双学期卡', desc: '两个学期通用，比买两次单学期省 9 元' },
+  {
+    id: 'single',
+    price: '9.9',
+    name: '单次导出',
+    desc: '一次付费，导出 5 个班。适合一学期只做一次的情况',
+    url: AFDIAN_SHOP,
+  },
+  {
+    id: 'term',
+    price: '49',
+    name: '单学期卡',
+    desc: '本学期不限班级、不限次数。最常见的选择',
+    url: AFDIAN_SHOP,
+    tag: '最多人选',
+  },
+  {
+    id: 'year',
+    price: '89',
+    name: '双学期卡',
+    desc: '两个学期通用，比买两次单学期省 9 元',
+    url: AFDIAN_SHOP,
+  },
 ]
 
 export default function PricingPage() {
+  const [picked, setPicked] = useState('term')
+  const plan = PLANS.find((p) => p.id === picked) ?? PLANS[1]
+
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link className="brand" href="/">
-          分数册
-        </Link>
-        <nav>
-          <Link href="/workspace/">开始使用</Link>
-          <Link href="/history/">本机记录</Link>
-        </nav>
-      </header>
-
       <article className="doc">
         <h1>定价</h1>
         <p className="meta">免费版就能把活干完；付费只做一件事——去掉导出的页脚标记</p>
@@ -27,9 +44,16 @@ export default function PricingPage() {
           解析、统计、写评语、导出的全部功能都免费。未付费时，导出的 Excel 在每个工作表页脚带一行来源标记，其余内容完整、可打印、可交给家长。
         </p>
 
-        <div className="price-grid">
+        <div className="price-grid" role="radiogroup" aria-label="选择套餐">
           {PLANS.map((p) => (
-            <div className={`price-card ${p.pick ? 'pick' : ''}`} key={p.name}>
+            <button
+              type="button"
+              key={p.id}
+              role="radio"
+              aria-checked={picked === p.id}
+              className={`price-card ${picked === p.id ? 'sel' : ''}`}
+              onClick={() => setPicked(p.id)}
+            >
               {p.tag ? <span className="tag">{p.tag}</span> : null}
               <b>
                 {p.price}
@@ -37,18 +61,22 @@ export default function PricingPage() {
               </b>
               <span className="name">{p.name}</span>
               <span className="desc">{p.desc}</span>
-            </div>
+            </button>
           ))}
         </div>
 
         <div className="buy-row">
-          <a className="btn" href="https://afdian.com" target="_blank" rel="noreferrer">
-            去爱发电购买（推荐）
+          <a className="btn" href={plan.url} target="_blank" rel="noreferrer">
+            去爱发电购买 · {plan.name} {plan.price} 元
           </a>
           <Link className="btn ghost" href="/workspace/">
             已有权益码，去核销
           </Link>
         </div>
+
+        <p className="note">
+          付款后在爱发电拿到核销码，回到工作台输入即可解锁。核销码一码一用，只绑定一台设备。
+        </p>
 
         <h2>付费后怎么用</h2>
         <ol>
@@ -83,10 +111,6 @@ export default function PricingPage() {
           <dd>已购买的权益不受影响，涨价只对新订单生效。</dd>
         </dl>
       </article>
-
-      <div className="foot">
-        <Link href="/privacy/">隐私政策</Link>　·　<Link href="/terms/">用户协议</Link>
-      </div>
     </main>
   )
 }

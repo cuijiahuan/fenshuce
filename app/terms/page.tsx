@@ -7,16 +7,6 @@ export const metadata = {
 export default function TermsPage() {
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link className="brand" href="/">
-          分数册
-        </Link>
-        <nav>
-          <Link href="/workspace/">开始使用</Link>
-          <Link href="/pricing/">定价</Link>
-        </nav>
-      </header>
-
       <article className="doc">
         <h1>用户协议</h1>
         <p className="meta">版本 1.0　生效日期 2026 年 12 月 30 日</p>
@@ -84,10 +74,6 @@ export default function TermsPage() {
           网站：formulaai.net
         </p>
       </article>
-
-      <div className="foot">
-        <Link href="/pricing/">定价</Link>　·　<Link href="/privacy/">隐私政策</Link>
-      </div>
     </main>
   )
 }
