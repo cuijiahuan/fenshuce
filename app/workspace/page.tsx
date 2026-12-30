@@ -10,6 +10,19 @@ import { saveClass, loadClass } from '@/features/store/repository'
 import { track } from '@/lib/track'
 import EntitlementBar from '@/components/EntitlementBar'
 
+/** 读 EntitlementBar 写的本机缓存，判断当前是否已解锁 */
+function hasPaidEntitlement(): boolean {
+  try {
+    const raw = localStorage.getItem('fs_ent')
+    if (!raw) return false
+    const ent = JSON.parse(raw) as { active?: boolean; expiresAt?: number }
+    if (!ent.active) return false
+    return !ent.expiresAt || ent.expiresAt > Date.now()
+  } catch {
+    return false
+  }
+}
+
 export default function WorkspacePage() {
   const [analysis, setAnalysis] = useState<ExamAnalysis | null>(null)
   const [columns, setColumns] = useState<ColumnInfo | null>(null)
@@ -154,7 +167,8 @@ export default function WorkspacePage() {
     setBusy(true)
     setError('')
     try {
-      const watermarkText = `分数册 · 免费版 · ${className || '班级'} · ${info.examDate}`
+      // 权益状态以 EntitlementBar 写下的本机缓存为准，付费后立刻生效，不必刷新
+      const watermarkText = hasPaidEntitlement() ? undefined : '分数册免费版'
       const buffer = await buildNoticeWorkbook({
         analysis,
         className,
@@ -364,7 +378,7 @@ export default function WorkspacePage() {
               {busy ? '正在生成…' : '导出 Excel（免费版）'}
             </button>
             <p className="note">
-              导出内容：一张成绩册 + 每位学生一张 A4 通知书。未填写评语的学生，评语栏留空供手写。免费版在页脚带来源标记。
+              导出内容：一张成绩册 + 每位学生一张 A4 通知书。未填写评语的学生，评语栏留空供手写。免费版每一页带浅色水印「分数册免费版」。
             </p>
           </section>
         </>

@@ -89,7 +89,7 @@ export default function EntitlementBar() {
       writeCache(next)
       setRecovery(data.recoveryCode ?? '')
       setCode('')
-      setMsg('已解锁，导出文件将不再带来源标记。')
+      setMsg('已解锁，导出文件将不再带水印。')
     } catch {
       setMsg('网络异常，请稍后重试。')
     } finally {
@@ -162,7 +162,7 @@ export default function EntitlementBar() {
     <div className="ent-bar">
       <div className="ent-row">
         <span className="ent-tag free">免费版</span>
-        <span className="ent-text">功能不限，导出的 Excel 页脚带一行来源标记</span>
+        <span className="ent-text">功能不限，导出文件每一页带浅色水印</span>
         <span className="ent-input">
           <input
             value={code}

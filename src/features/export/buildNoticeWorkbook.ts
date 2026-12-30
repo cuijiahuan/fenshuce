@@ -2,6 +2,7 @@
 // 版式来源：旧站 lib/excel-style.ts 的 downloadParentNotice，去掉 DOM 下载与全局 ExcelJS 依赖
 
 import { loadExcelJS } from '@/lib/excel'
+import { buildWatermarkTile } from './watermark'
 import type { ExamAnalysis } from '@/features/stats/examStats'
 
 export interface NoticeOptions {
@@ -58,11 +59,21 @@ export async function buildNoticeWorkbook(opts: NoticeOptions): Promise<ArrayBuf
   const today = new Date().toLocaleDateString('zh-CN')
   const usedNames = new Set<string>()
 
+  // 免费版水印：做成平铺背景图铺满每张工作表（含成绩册），打印时每页都有；
+  // 同时在页眉写一行文字，作为背景图被某些版本忽略时的兜底
+  let watermarkImageId: number | null = null
+  if (watermarkText) {
+    const tile = buildWatermarkTile(watermarkText)
+    if (tile) watermarkImageId = wb.addImage({ base64: tile, extension: 'png' })
+  }
+
   // ---------- 表 1：成绩册 ----------
   const list = wb.addWorksheet('成绩册', {
     views: [{ state: 'frozen', ySplit: 3 }],
     pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   })
+  if (watermarkImageId !== null) list.addBackgroundImage(watermarkImageId)
+  if (watermarkText) list.headerFooter = { oddHeader: `&C&"微软雅黑,Regular"&9${watermarkText}` }
   const headers = ['序号', '姓名', ...analysis.subjects, '总分', '平均分', ...(includeRank ? ['名次'] : [])]
   const lastCol = headers.length
 
@@ -138,6 +149,7 @@ export async function buildNoticeWorkbook(opts: NoticeOptions): Promise<ArrayBuf
     const ws = wb.addWorksheet(sanitizeSheetName(student.name, usedNames), {
       views: [{ state: 'frozen', ySplit: 1 }],
     })
+    if (watermarkImageId !== null) ws.addBackgroundImage(watermarkImageId)
 
     ws.pageSetup = {
       paperSize: 9,
@@ -148,6 +160,7 @@ export async function buildNoticeWorkbook(opts: NoticeOptions): Promise<ArrayBuf
       margins: { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 },
     }
     ws.headerFooter = {
+      ...(watermarkText ? { oddHeader: `&C&"微软雅黑,Regular"&9${watermarkText}` } : {}),
       oddFooter: `&L${examType} ${today}&R第 &P 页 / 共 &N 页`,
     }
 
@@ -241,16 +254,6 @@ export async function buildNoticeWorkbook(opts: NoticeOptions): Promise<ArrayBuf
     signCell.font = { size: 11, name: '微软雅黑', color: { argb: 'FF1A1A1A' } }
     signCell.alignment = { vertical: 'middle', horizontal: 'left' }
     ws.getRow(row).height = 30
-
-    if (watermarkText) {
-      row += 1
-      ws.mergeCells(row, 1, row, colCount)
-      const wm = ws.getCell(row, 1)
-      wm.value = watermarkText
-      wm.font = { size: 9, italic: true, name: '微软雅黑', color: { argb: 'FF999999' } }
-      wm.alignment = { vertical: 'middle', horizontal: 'center' }
-      ws.getRow(row).height = 18
-    }
   }
 
   const buffer = await wb.xlsx.writeBuffer()
