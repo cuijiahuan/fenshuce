@@ -80,7 +80,7 @@ export default function PricingPage() {
 
         <h2>付费后怎么用</h2>
         <ol>
-          <li>在爱发电下单，付款成功后拿到一串核销码（形如 <strong>K7M2-9XQP</strong>）。</li>
+          <li>在爱发电下单，付款成功后拿到一串核销码（形如 <strong>T7M2K-9XQPB</strong>）。</li>
           <li>回到工作台，把核销码输进去，权益立即生效。</li>
           <li>核销时会同时给你一个恢复码，请当场抄下来；之后也能在工作台点「查看恢复码」重新获取（新的会顶掉旧的）。</li>
         </ol>

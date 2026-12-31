@@ -6,6 +6,8 @@
 
 **成绩只在浏览器里处理，不上传服务器。**
 
+线上地址：<https://fenshuce.formulaai.net>　·　如果这个工具帮你省下了几个小时，可以 [在爱发电支持作者](https://afdian.com/a/fenshuce)。
+
 ---
 
 ## 为什么做这个
